@@ -1,6 +1,6 @@
 
 <%- include("../../views/partial/admin/header") %>
-   <link rel="stylesheet" href="../../public/admin/category.css">
+   <link rel="stylesheet" href="/partials/admin/styles/category.css">
     <!-- category Management Section -->
     <div class="container-fluid py-4">
         <div class="d-flex justify-content-between align-items-center mb-4">
@@ -49,6 +49,7 @@
                         <thead>
                             <tr>
                                 <th>#</th>
+                                <th>Image</th>
                                 <th>Name</th>
                                 <th>Description</th>
                                 <th>Offer (%)</th>
@@ -63,6 +64,13 @@
                                 <% for(let i = 0 ; i < categoryData.length; i++) { %>
                                     <tr>
                                         <td> <%= (page-1) * limit + i + 1 %> </td>
+                                        <td>
+                                            <% if (categoryData[i].image) { %>
+                                                <img src="<%= categoryData[i].image %>" alt="<%= categoryData[i].name %>" class="rounded border" style="width: 48px; height: 48px; object-fit: cover;">
+                                            <% } else { %>
+                                                <span class="badge bg-light text-muted border">No Image</span>
+                                            <% } %>
+                                        </td>
                                         <td class="fw-medium"> <%= categoryData[i].name %> </td>
                                         <td> 
                                             <% if(categoryData[i].description.length > 50) { %>
@@ -99,7 +107,8 @@
                                                         data-id  ="<%= categoryData[i]._id %>"
                                                         data-name ="<%= categoryData[i].name %>"
                                                         data-description="<%= categoryData[i].description %>"
-                                                        data-offer="<%= categoryData[i].categoryOffer %>">
+                                                        data-offer="<%= categoryData[i].categoryOffer %>"
+                                                        data-image="<%= categoryData[i].image || '' %>">
                                                         <i class="fas fa-edit"></i>
                                                 </button>
                                                 <button class="btn btn-sm btn-outline-danger delete-btn"
@@ -116,7 +125,7 @@
                                 <% } %>
                             <% } else { %>
                                 <tr>
-                                    <td colspan="7" class="text-center py-4">No categories found</td>
+                                    <td colspan="8" class="text-center py-4">No categories found</td>
                                 </tr>
                             <% } %>
                         </tbody>
@@ -234,6 +243,12 @@
                             <input type="number" class="form-control" name="categoryOffer" id="categoryOffer"  step="1" value="0">
                             <div class="invalid-feedback" id="categoryOfferError"></div>
                         </div>
+                        <div class="mb-3">
+                            <label class="form-label">Category Image</label>
+                            <input type="file" class="form-control" name="image" id="addCategoryImage" accept="image/jpeg,image/png,image/webp,image/gif">
+                            <img id="addCategoryPreview" src="" alt="Preview" class="mt-2 rounded border d-none" style="width: 96px; height: 72px; object-fit: cover;">
+                            <div class="invalid-feedback" id="imageError"></div>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -270,6 +285,12 @@
                             <label class="form-label">Offer (%)</label>
                             <input type="number" class="form-control" id="categoryOffer" name="categoryOffer"  step="1" value="0">
                             <div class="invalid-feedback categoryOfferError "  ></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Category Image</label>
+                            <input type="file" class="form-control" name="image" id="editCategoryImage" accept="image/jpeg,image/png,image/webp,image/gif">
+                            <img id="editCategoryPreview" src="" alt="Preview" class="mt-2 rounded border d-none" style="width: 96px; height: 72px; object-fit: cover;">
+                            <div class="invalid-feedback imageError"></div>
                         </div>
                     </div>
                     <div class="modal-footer">

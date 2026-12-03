@@ -49,6 +49,7 @@
                     <thead>
                         <tr>
                             <th>#</th>
+                            <th>Logo</th>
                             <th>Name</th>
                             <th>Offer (%)</th>
                             <th>Last Updated</th>
@@ -61,6 +62,13 @@
                             <% for (let i = 0; i < brandData.length; i++) { %>
                                 <tr>
                                     <td><%= (page - 1) * limit + i + 1 %></td>
+                                    <td>
+                                        <% if (brandData[i].image) { %>
+                                            <img src="<%= brandData[i].image %>" alt="<%= brandData[i].brandName %>" class="rounded border" style="width: 44px; height: 44px; object-fit: contain; padding: 2px;">
+                                        <% } else { %>
+                                            <span class="badge bg-light text-muted border">No Logo</span>
+                                        <% } %>
+                                    </td>
                                     <td class="fw-medium"><%= brandData[i].brandName %></td>
                                     <td>
                                         <% if (brandData[i].brandOffer > 0) { %>
@@ -89,7 +97,8 @@
                                                 data-bs-target="#editBrandModal"
                                                 data-id="<%= brandData[i]._id %>"
                                                 data-name="<%= brandData[i].brandName %>"
-                                                data-offer="<%= brandData[i].brandOffer %>">
+                                                data-offer="<%= brandData[i].brandOffer %>"
+                                                data-image="<%= brandData[i].image || '' %>">
                                                 <i class="fas fa-edit"></i>
                                             </button>
                                             <button class="btn btn-sm btn-outline-danger delete-btn"
@@ -105,7 +114,7 @@
                             <% } %>
                         <% } else { %>
                             <tr>
-                                <td colspan="6" class="text-center py-4">No brands found</td>
+                                <td colspan="7" class="text-center py-4">No brands found</td>
                             </tr>
                         <% } %>
                     </tbody>
@@ -213,6 +222,11 @@
                         <input type="number" class="form-control" name="brandOffer" id="brandOffer"  step="1" value="0">
                         <div class="invalid-feedback" id="brandOfferError"></div>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label">Brand Logo / Image</label>
+                        <input type="file" class="form-control" name="image" id="addBrandImage" accept="image/jpeg,image/png,image/webp,image/gif">
+                        <img id="addBrandPreview" src="" alt="Preview" class="mt-2 rounded border d-none" style="width: 72px; height: 72px; object-fit: contain;">
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -243,6 +257,11 @@
                         <label class="form-label">Offer (%)</label>
                         <input type="number" class="form-control" id="brandOffer" name="brandOffer" step="1" value="0">
                         <div class="invalid-feedback brandOfferError"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Brand Logo / Image</label>
+                        <input type="file" class="form-control" name="image" id="editBrandImage" accept="image/jpeg,image/png,image/webp,image/gif">
+                        <img id="editBrandPreview" src="" alt="Preview" class="mt-2 rounded border d-none" style="width: 72px; height: 72px; object-fit: contain;">
                     </div>
                 </div>
                 <div class="modal-footer">

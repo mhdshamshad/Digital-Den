@@ -12,6 +12,10 @@ const reviewSchema = new Schema({
     ref: 'Product',          
     required: true             
   },
+  orderId: {
+    type: Schema.Types.ObjectId,
+    ref: 'Order'
+  },
   rating: {
     type: Number,
     required: true,
@@ -33,16 +37,31 @@ const reviewSchema = new Schema({
     type: Boolean,          
     default: false              
   },
+  images: [{
+    url: {
+      type: String,
+      required: true
+    },
+    publicId: {
+      type: String,
+      required: true
+    }
+  }],
   votedUsers: [{
     type: Schema.Types.ObjectId,
     ref: 'User'
   }]
 }, { timestamps: true });
 
+reviewSchema.index(
+  { userId: 1, productId: 1, orderId: 1 },
+  { unique: true, partialFilterExpression: { orderId: { $exists: true, $type: 'objectId' } } }
+);
+
 // Virtual for getting user details
 reviewSchema.virtual('user', {
   ref: 'User',
-  localField: 'userID',
+  localField: 'userId',
   foreignField: '_id',
   justOne: true
 });

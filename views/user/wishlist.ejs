@@ -199,73 +199,91 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", function() {
+            function removeWishlistCard(card) {
+                if (card) card.remove();
+                const container = document.getElementById('wishlistItems');
+                if (container && !container.querySelector('.wishlist-item')) {
+                    container.innerHTML = `
+                        <div class="alert alert-info text-center">
+                            Your wishlist is empty. <a href="/products" class="alert-link">Start shopping now!</a>
+                        </div>
+                    `;
+                }
+            }
+
             // addto cart 
             document.querySelectorAll('.btn-add-to-cart').forEach(button => {
                 button.addEventListener('click', async function() {
                     const productId = this.dataset.productId;
-                    try {
-                        const response = await fetch('/cart/add', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({ productId, quantity: 1 })
-                        });
-
-                        const data = await response.json();
-
-                        if (data.success) {
-                            Swal.fire({
-                                icon: 'success',
-                                title: 'Success',
-                                text: data.message || 'Item added to Cart!',
-                                timer: 1500, 
-                                showConfirmButton: "OK"
-                            }).then(() => {
-                                window.location.href = window.location.href;
+                    const card = this.closest('.wishlist-item');
+                    const runLock = window.ddLockButton || ((_, fn) => fn());
+                    await runLock(this, async () => {
+                        try {
+                            const response = await fetch('/cart/add', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({ productId, quantity: 1 })
                             });
-                        } else {
-                            Swal.fire('Error', data.message || 'Failed to add item to cart', 'error');
+
+                            const data = await response.json();
+
+                            if (data.success) {
+                                removeWishlistCard(card);
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Added to Cart',
+                                    text: data.message || 'Item added to Cart!',
+                                    timer: 700,
+                                    showConfirmButton: false
+                                });
+                            } else {
+                                Swal.fire('Error', data.message || 'Failed to add item to cart', 'error');
+                            }
+                        } catch (error) {
+                            console.error('Error adding to cart:', error);
+                            Swal.fire('Error', 'Failed to add item to cart', 'error');
                         }
-                    } catch (error) {
-                        console.error('Error adding to cart:', error);
-                        Swal.fire('Error', 'Failed to add item to cart', 'error');
-                    }
+                    }, '');
                 });
             });
 
             // Remove from Wishlist functionality
             document.querySelectorAll('.btn-delete').forEach(button => {
-                button.addEventListener('click',async function() {
+                button.addEventListener('click', async function() {
                     const productId = this.dataset.productId;
-                    try {
-                        const response = await fetch('/wishlist/remove', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({ productId })
-                        });
-
-                        const data = await response.json();
-
-                        if (data.success) {
-                            Swal.fire({
-                                icon: 'success',
-                                title: 'Success',
-                                text: data.message || 'Item removed from wishlist!',
-                                timer: 1500, 
-                                showConfirmButton: false
-                            }).then(() => {
-                                window.location.href = window.location.href;
+                    const card = this.closest('.wishlist-item');
+                    const runLock = window.ddLockButton || ((_, fn) => fn());
+                    await runLock(this, async () => {
+                        try {
+                            const response = await fetch('/wishlist/remove', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({ productId })
                             });
-                        } else {
-                            Swal.fire('Error', data.message || 'Failed to remove item from wishlist', 'error');
+
+                            const data = await response.json();
+
+                            if (data.success) {
+                                removeWishlistCard(card);
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Removed',
+                                    text: data.message || 'Item removed from wishlist!',
+                                    timer: 600,
+                                    showConfirmButton: false
+                                });
+                            } else {
+                                Swal.fire('Error', data.message || 'Failed to remove item from wishlist', 'error');
+                            }
+                        } catch (error) {
+                            console.error('Error removing from wishlist:', error);
+                            Swal.fire('Error', 'Failed to remove item from wishlist', 'error');
                         }
-                    } catch (error) {
-                        console.error('Error removing from wishlist:', error);
-                        Swal.fire('Error', 'Failed to remove item from wishlist', 'error');
-                    }
+                    }, '');
                 });
             });
     });

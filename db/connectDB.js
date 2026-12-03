@@ -8,7 +8,8 @@ const connectDatabase = async ()=>{
         console.log(`database connected to database: ${db.connection.port}`);
     }
     catch(err){
-        console.log("Error:"+err);
+        console.error("Database connection error:", err);
+        process.exit(1);
     }
 }
 

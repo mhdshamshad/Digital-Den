@@ -11,12 +11,33 @@ const fileFilter = (req, file, cb) => {
 };
 
 const upload = multer({
-  storage: new CloudinaryStorage('digital-den/products'),
+  storage: new CloudinaryStorage('digital-den/products', {
+    transformation: [{ width: 1200, crop: 'limit', quality: 'auto:good', fetch_format: 'auto' }]
+  }),
   fileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 }, 
+  limits: { fileSize: 5 * 1024 * 1024 },
 }).fields([
   { name: 'cardImage', maxCount: 1 },
   { name: 'productImages', maxCount: 4 },
 ]);
+
+const uploadCategoryImage = multer({
+  storage: new CloudinaryStorage('digital-den/categories', {
+    transformation: [{ width: 900, height: 700, crop: 'limit', quality: 'auto:good', fetch_format: 'auto' }]
+  }),
+  fileFilter,
+  limits: { fileSize: 3 * 1024 * 1024 },
+}).single('image');
+
+const uploadBrandImage = multer({
+  storage: new CloudinaryStorage('digital-den/brands', {
+    transformation: [{ width: 600, height: 600, crop: 'limit', quality: 'auto:good', fetch_format: 'auto' }]
+  }),
+  fileFilter,
+  limits: { fileSize: 3 * 1024 * 1024 },
+}).single('image');
+
+upload.uploadCategoryImage = uploadCategoryImage;
+upload.uploadBrandImage = uploadBrandImage;
 
 module.exports = upload;

@@ -97,8 +97,8 @@
                 <h4 class="mb-4">Order Summary</h4>
                 <!-- Coupon Section -->
                 <div class="coupon-section">
-                    <button class="coupon-toggle">View Available Coupons (<%= coupons.length %>)</button>
-                    <div class="coupon-dropdown">
+                    <button class="coupon-toggle" id="couponToggleBtn">View Available Coupons (<%= coupons.length %>)</button>
+                    <div class="coupon-dropdown" id="couponDropdown">
                         <% coupons.forEach(coupon => { %>
                             <div class="coupon-item">
                                 <div class="coupon-code"><%= coupon.code %></div>
@@ -118,54 +118,55 @@
                         const itemCount = availableProducts.reduce((total, item) => total + item.quantity, 0);
                     %>
                     <div class="d-flex justify-content-between mb-2">
-                        <span>Subtotal (<%= itemCount %> items)</span>
-                        <span>₹<%= cart.subtotal.toFixed(2) %></span>
+                        <span id="cartSubtotalLabel">Subtotal (<%= itemCount %> items)</span>
+                        <span id="cartSubtotal">₹<%= cart.subtotal.toFixed(2) %></span>
                     </div>
                     <div class="discount-breakdown" id="appliedDiscounts">
                         <% if (cart.couponCode ) { %>
                             <div class="discount-item">
-                                <span>Coupon (<%= cart.couponCode %>)applied - You saved ₹<%= cart.couponDiscount.toFixed(2) %></span>
+                                <span>Coupon (<%= cart.couponCode %>) applied - You saved ₹<%= cart.couponDiscount.toFixed(2) %></span>
                             </div>
                         <% } %>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Discount</span>
-                        <span class="text-danger">-₹<%= cart.discount.toFixed(2) %></span>
+                        <span class="text-danger" id="cartDiscount">-₹<%= cart.discount.toFixed(2) %></span>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Shipping</span>
-                        <span>₹<%= cart.shipping.toFixed(2) %></span>
+                        <span id="cartShipping">₹<%= cart.shipping.toFixed(2) %></span>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Tax</span>
-                        <span>₹<%= cart.tax %></span>
+                        <span id="cartTax">₹<%= cart.tax %></span>
                     </div>
                     <hr>
                     <div class="d-flex justify-content-between mb-4">
                         <strong>Total</strong>
-                        <strong>₹<%= cart.totalAmount.toFixed(2) %></strong>
+                        <strong id="cartTotal">₹<%= cart.totalAmount.toFixed(2) %></strong>
                     </div>
                 <% } else { %>
                     <div class="d-flex justify-content-between mb-2">
-                        <span>Subtotal (0 items)</span>
-                        <span>₹0.00</span>
+                        <span id="cartSubtotalLabel">Subtotal (0 items)</span>
+                        <span id="cartSubtotal">₹0.00</span>
                     </div>
+                    <div class="discount-breakdown" id="appliedDiscounts"></div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Discount</span>
-                        <span class="text-danger">-₹0.00</span>
+                        <span class="text-danger" id="cartDiscount">-₹0.00</span>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Shipping</span>
-                        <span>₹0.00</span>
+                        <span id="cartShipping">₹0.00</span>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Tax</span>
-                        <span>₹0.00</span>
+                        <span id="cartTax">₹0.00</span>
                     </div>
                     <hr>
                     <div class="d-flex justify-content-between mb-4">
                         <strong>Total</strong>
-                        <strong>₹0.00</strong>
+                        <strong id="cartTotal">₹0.00</strong>
                     </div>
                 <% } %>
                 <div class="mb-3">

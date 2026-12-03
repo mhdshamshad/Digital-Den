@@ -46,22 +46,23 @@ const getWishlistPage = async (req , res) => {
             });
         } 
 
-        const validProducts = [];
-        for(let i = 0;i < wishlist.products.length ;i++){
-            const item = wishlist.products[i];
+        const checkedProducts = await Promise.all(wishlist.products.map(async (item) => {
             const product = item.productId;
+            if (!product || !product._id) return null;
 
-            if(!product || !product._id) continue;
+            const status = await determineStatus(product._id);
+            if (product.status !== status) {
+                product.status = status;
+                await product.save();
+            }
 
-            const status = await determineStatus(product._id );
-            product.status = status;
-            await product.save();
-
-            validProducts.push(item);
-
-        }
+            return item;
+        }));
+        const validProducts = checkedProducts.filter(Boolean);
+        if (validProducts.length !== wishlist.products.length) {
             wishlist.products = validProducts;
             await wishlist.save();
+        }
 
        // Prepare wishlist data for rendering
        const wishlistData = {
@@ -91,7 +92,6 @@ const getWishlistPage = async (req , res) => {
     res.render("wishlist", { wishlist: wishlistData });
 
     } catch (error) {
-        console.error("Error in Wishlist:", error);
         res.status(500).json({ 
             success: false, 
             message: "Failed to load cart page", 
@@ -116,28 +116,28 @@ const addToWishlist = async (req , res )=>{
     }
 
     try {
-
-        const product = await Product.findById(productId)
-            .populate('brand')
-            .populate('category');
+        const [product, existingProduct] = await Promise.all([
+            Product.findById(productId)
+                .populate('brand')
+                .populate('category'),
+            Wishlist.findOne({
+                userId: userData._id,
+                'products.productId': productId
+            }).lean()
+        ]);
 
         if (!product) {
             return res.status(404).json({ success: false, message: "Product not found" });
+        }
+
+        if (existingProduct) {
+            return res.status(400).json({ success: false, message: "Product is already in your wishlist" });
         }
 
         // Check product 
         const status = await determineStatus(product._id);
         if (status === 'Discontinued') {
             return res.status(400).json({ success: false, message: "Product is discontinued or unavailable" });
-        }
-
-        const existingProduct = await Wishlist.findOne({
-            userId: userData._id,
-            'products.productId': productId
-        });
-
-        if (existingProduct) {
-            return res.status(400).json({ success: false, message: "Product is already in your wishlist" });
         }
 
 
@@ -161,7 +161,6 @@ const addToWishlist = async (req , res )=>{
         res.status(200).json({ success: true, message: "Product added to wishlist successfully" });
 
     } catch (error) {
-        console.error("Error adding to wishlist:", error);
         res.status(500).json({
             success: false,
             message: "Failed to add product to wishlist",
@@ -209,7 +208,6 @@ const removeFromWishlist = async (req, res) => {
         res.status(200).json({ success: true, message: "Product removed from wishlist successfully" });
 
     } catch (error) {
-        console.error("Error removing from wishlist:", error);
         res.status(500).json({
             success: false,
             message: "Failed to remove product from wishlist",
@@ -217,31 +215,6 @@ const removeFromWishlist = async (req, res) => {
         });
     }
 };
- 
-// const cron = require('node-cron');
-// const { checkout } = require("../../router/user");
-
-
-// const cron = require('node-cron');
-// cron.schedule('0 0 * * *', async () => {
-//     try {
-//         await cleanupDiscontinuedItems();
-//         console.log('Discontinued items cleanup completed');
-//     } catch (error) {
-//         console.error('Error in discontinued items cleanup:', error);
-//     }
-// });
-
-// async function cleanupDiscontinuedItems() {
-//     const deletePeriod = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-
-//     await Cart.updateMany(
-//         { "items.discontinuedAt": { $lt: deletePeriod } },
-//         { $pull: { items: { discontinuedAt: { $lt: deletePeriod } } } }
-//     );
-// }
-
-
 const addToCart = async (req ,res) => {
 
     const { userData} = res.locals;
@@ -250,16 +223,23 @@ const addToCart = async (req ,res) => {
     quantity = parseInt(quantity);
 
     try {
-        const product = await Product.findById(productId)
-            .populate('brand')
-            .populate('category');
+        const [product, existingCart] = await Promise.all([
+            Product.findById(productId)
+                .populate('brand')
+                .populate('category'),
+            Cart.findOne({ userId: userData._id })
+        ]);
+        let cart = existingCart;
 
         if (!product) {
             return res.status(404).json({ success: false, message: "Product not found" });
         }
 
-        // Check product status using determineStatus
-        const status = await determineStatus(product._id);
+        // Check product status and item discount in parallel
+        const [status, totalItemDiscount] = await Promise.all([
+            determineStatus(product._id),
+            calculateBestOffer(product, quantity)
+        ]);
         if (status === 'Discontinued') {
             return res.status(404).json({ success: false, message: "Product is discontinued or unavailable" });
         }
@@ -268,7 +248,6 @@ const addToCart = async (req ,res) => {
         }
 
         const maxQuantity = 10;
-        let cart = await Cart.findOne({ userId: userData._id });
         let existingQuantity = 0;
         let existingItemIndex = -1;
 
@@ -293,8 +272,6 @@ const addToCart = async (req ,res) => {
                 message: `Maximum quantity per product is ${maxQuantity}` 
             });
         }
-
-        let totalItemDiscount = await calculateBestOffer(product , quantity);
 
         if(!cart) {
             const totals = await calculateCartTotals(null, product, quantity);
@@ -332,8 +309,6 @@ const addToCart = async (req ,res) => {
                 });
             }
 
-
-
             const appliedCoupon = cart.appliedCoupon ? await Coupon.findById(cart.appliedCoupon) : null;
             const totals = await calculateCartTotals(cart, product, quantity, appliedCoupon);
             cart.subtotal = totals.subtotal;
@@ -345,25 +320,17 @@ const addToCart = async (req ,res) => {
 
         } 
 
-        await cart.save();
-
-        // Remove the product from the wishlist
-        let wishlist = await Wishlist.findOne({ userId: userData._id });
-        if (wishlist) {
-            const wishlistItemIndex = wishlist.products.findIndex(item => 
-                item.productId.toString() === productId.toString()
-            );
-            if (wishlistItemIndex !== -1) {
-                console.log("Product found :",productId)
-                await Wishlist.updateOne({ userId: userData._id }, { $pull: { products: { productId: product._id } } });
-                await wishlist.save();
-            }
-        }
+        await Promise.all([
+            cart.save(),
+            Wishlist.updateOne(
+                { userId: userData._id },
+                { $pull: { products: { productId: product._id } } }
+            )
+        ]);
 
         res.status(200).json({ success: true, message: "Product added to cart successfully" });
         
     } catch (error) {
-        console.error("Error adding to cart:", error);
         res.status(500).json({ success: false, message: "Failed to add product to cart", error: error.message }); 
     }
 } 
@@ -376,24 +343,21 @@ const getCartPage = async (req, res) => {
             items: [], subtotal: 0,  discount: 0,tax: 0,shipping: 0,totalAmount: 0,couponDiscount: 0 
         };
 
-        let cart = await Cart.findOne({ userId: userData._id })
-            .populate({ path: 'items.productId', populate: ["brand", "category"] })
-            .populate('appliedCoupon');
-
-
-        // Fetch available coupons
-        const coupons = await Coupon.find({
-            status: 'Active',
-            expireOn: { $gte: new Date() },
-            $or: [{ usersUsed: { $ne: userData._id } }, { usersUsed: { $exists: false } }],
-        });
+        let [cart, coupons] = await Promise.all([
+            Cart.findOne({ userId: userData._id })
+                .populate({ path: 'items.productId', populate: ["brand", "category"] })
+                .populate('appliedCoupon'),
+            getAvailableCoupons(userData._id)
+        ]);
 
         if (!cart) return res.render('cart', { cart: defaultCart, coupons });
 
         cart = await checkCartItemStatus(cart);  
         cart = await validateCartCoupon(cart);    
 
-        const appliedCoupon = cart.appliedCoupon ? await Coupon.findById(cart.appliedCoupon) : null;
+        const appliedCoupon = cart.appliedCoupon
+            ? (cart.appliedCoupon.code ? cart.appliedCoupon : await Coupon.findById(cart.appliedCoupon))
+            : null;
         const totals = await calculateCartTotals(cart, null, null, appliedCoupon);
 
         cart.subtotal = totals.subtotal;
@@ -446,23 +410,34 @@ const getCartPage = async (req, res) => {
         res.render("cart", { cart: cartData, coupons });
 
     } catch (error) {
-        console.error("Error in getCartPage:", error);
         res.status(500).json({ success: false, message: "Failed to load cart page", error: error.message });
     }
 };
 
 async function checkCartItemStatus(cart) {
+    const productIdsToFetch = cart.items
+        .filter(item => item.productId && !item.productId.productName)
+        .map(item => item.productId._id || item.productId);
 
-    for (let i = cart.items.length - 1; i >= 0; i--) {
-        const item = cart.items[i];
-        const product = await Product.findById(item.productId);
+    const fetchedProducts = productIdsToFetch.length > 0
+        ? await Product.find({ _id: { $in: productIdsToFetch } })
+        : [];
+    const fetchedMap = new Map(fetchedProducts.map(p => [String(p._id), p]));
+
+    const evaluated = await Promise.all(cart.items.map(async (item) => {
+        const rawId = item.productId?._id || item.productId;
+        const product = item.productId?.productName
+            ? item.productId
+            : fetchedMap.get(String(rawId));
 
         if (!product) {
-            cart.items.splice(i, 1);
-            continue;
+            return { keep: false, item };
         }
 
-        const status = await determineStatus(product._id);
+        const [status, totalItemDiscount] = await Promise.all([
+            determineStatus(product._id),
+            calculateBestOffer(product, item.quantity)
+        ]);
 
         if (product.status !== status) {
             product.status = status;
@@ -474,19 +449,17 @@ async function checkCartItemStatus(cart) {
         } else if (item.discontinuedAt) {
             item.discontinuedAt = null;
         }
-        let totalItemDiscount = await calculateBestOffer(product, item.quantity );
 
         if (item.quantity > product.quantity && product.quantity > 0) {
             item.quantity = product.quantity;
-            item.totalPrice = item.price * item.quantity;
-            item.totalDiscount = totalItemDiscount.amount
-            
-        } else {
-            item.totalPrice = item.price * item.quantity;
-            item.totalDiscount = totalItemDiscount.amount
         }
-    }
+        item.totalPrice = item.price * item.quantity;
+        item.totalDiscount = totalItemDiscount.amount;
 
+        return { keep: true, item };
+    }));
+
+    cart.items = evaluated.filter(e => e.keep).map(e => e.item);
     await cart.save();
     return cart;
 }
@@ -499,8 +472,12 @@ const applyCoupon = async (req, res) => {
     if (isUserBlocked) return res.status(401).json({ success: false, message: "User is blocked and can't take actions..!" });
 
     try {
-        const cart = await Cart.findOne({ userId: userData._id })
-             .populate('items.productId').populate('appliedCoupon');
+        const [cart, coupon] = await Promise.all([
+            Cart.findOne({ userId: userData._id })
+                .populate('items.productId')
+                .populate('appliedCoupon'),
+            Coupon.findOne({ code: couponCode, status: 'Active', expireOn: { $gte: new Date() } })
+        ]);
 
         if (!cart) return res.status(404).json({ success: false, message: "Cart not found" });
 
@@ -508,7 +485,6 @@ const applyCoupon = async (req, res) => {
             return res.status(400).json({ success: false, message: "This coupon is already applied to your cart" });
         }
 
-        const coupon = await Coupon.findOne({ code: couponCode, status: 'Active', expireOn: { $gte: new Date() } });
         if (!coupon) {
             return res.status(400).json({ success: false, message: "Coupon not found or expired" });
         }
@@ -521,23 +497,22 @@ const applyCoupon = async (req, res) => {
         const subtotal = cart.items
             .filter(item => !item.discontinuedAt && item.productId.status !== 'Out of stock')
             .reduce((acc, item) => acc + (item.totalPrice - item.totalDiscount) , 0);
-            console.log("subtotal:",subtotal);
 
         if (subtotal < coupon.minPurchase) {
             return res.json({ success: false, message: `Minimum purchase ₹${coupon.minPurchase} required` });
         }
 
-        if (cart.appliedCoupon) {
-            await Coupon.updateOne(
-                { _id: cart.appliedCoupon._id },
-                { $pull: { usersUsed: userData._id } }
-            );
-            cart.appliedCoupon = null;
-            cart.couponDiscount = 0;
-        }
-
-        const totals = await calculateCartTotals(cart, null, null, coupon);
+        const previousCouponId = cart.appliedCoupon?._id || cart.appliedCoupon;
         cart.appliedCoupon = coupon._id;
+        cart.couponDiscount = 0;
+
+        const [totals] = await Promise.all([
+            calculateCartTotals(cart, null, null, coupon),
+            previousCouponId
+                ? Coupon.updateOne({ _id: previousCouponId }, { $pull: { usersUsed: userData._id } })
+                : Promise.resolve()
+        ]);
+
         cart.subtotal = totals.subtotal;
         cart.discount = totals.discount;
         cart.tax = totals.tax.toFixed(2);
@@ -545,19 +520,21 @@ const applyCoupon = async (req, res) => {
         cart.totalAmount = totals.totalAmount;
         cart.couponDiscount = totals.couponDiscount;
 
-        await cart.save();
-            
-        await Coupon.updateOne({ _id: coupon._id }, { $addToSet: { usersUsed: userData._id } });
+        await Promise.all([
+            cart.save(),
+            Coupon.updateOne({ _id: coupon._id }, { $addToSet: { usersUsed: userData._id } })
+        ]);
+        const coupons = await getAvailableCoupons(userData._id);
 
         res.status(200).json({ 
             success: true, 
             message: "Coupon applied successfully", 
-            cart: prepareCartData(cart),
-            appliedCoupon: { code: coupon.code, couponDiscount : totals.couponDiscount }
+            cart: prepareCartData(cart, coupon),
+            appliedCoupon: { code: coupon.code, couponDiscount : totals.couponDiscount },
+            coupons
         });
 
     } catch (error) {
-        console.error("Error applying coupon:", error);
         res.status(500).json({ success: false, message: "Failed to apply coupon", error: error.message });
     }
 };
@@ -569,10 +546,14 @@ const updateCart = async (req , res) => {
         let {productId , quantity } = req.body;
         const {userData } = res.locals;
 
-        const product = await Product.findById(productId)
-            .populate('brand')
-            .populate('category')
-            // .populate('appliedCoupon');
+        const [product, cart] = await Promise.all([
+            Product.findById(productId)
+                .populate('brand')
+                .populate('category'),
+            Cart.findOne({ userId: userData._id })
+                .populate('items.productId')
+                .populate('appliedCoupon')
+        ]);
 
         if (!product) {
             return res.status(404).json({ success: false, message: "Product not found" });
@@ -586,20 +567,19 @@ const updateCart = async (req , res) => {
             return res.status(400).json({ success: false, message: "Product is out of stock" });
         }
 
-        const cart = await Cart.findOne({userId:userData._id});
-
         if (!cart) {
             return res.status(404).json({ success: false, message: "Cart not found" });
         }
 
         const cartItemIndex = cart.items.findIndex(item => 
-            item.productId.toString() === productId.toString()
+            (item.productId?._id || item.productId).toString() === productId.toString()
         );
 
         if (cartItemIndex === -1) {
             return res.status(404).json({ success: false, message: "Item not found in cart" });
         }
 
+        let itemRemoved = false;
         if(quantity === 1){
             let currentQty = cart.items[cartItemIndex].quantity;
             if(currentQty + quantity > product.quantity ) {
@@ -624,6 +604,7 @@ const updateCart = async (req , res) => {
         
             if (newQty < 1) {
                 cart.items.splice(cartItemIndex, 1); 
+                itemRemoved = true;
             } else if (newQty > product.quantity) {
                 cart.items[cartItemIndex].quantity = product.quantity;
             } else {
@@ -631,39 +612,47 @@ const updateCart = async (req , res) => {
             }
         }
 
-        const totalItemDiscount =await calculateBestOffer( product,cart.items[cartItemIndex].quantity)
-        // Update item quantity and price
-        cart.items[cartItemIndex].totalPrice = product.regularPrice *  cart.items[cartItemIndex].quantity ;
-        cart.items[cartItemIndex].totalDiscount = totalItemDiscount.amount
+        if (!itemRemoved && cart.items[cartItemIndex]) {
+            const totalItemDiscount = await calculateBestOffer(product, cart.items[cartItemIndex].quantity);
+            // Update item quantity and price
+            cart.items[cartItemIndex].totalPrice = product.regularPrice * cart.items[cartItemIndex].quantity;
+            cart.items[cartItemIndex].totalDiscount = totalItemDiscount.amount;
 
-
-         // Clear any discontinued flag
-        if (cart.items[cartItemIndex].discontinuedAt) {
-            cart.items[cartItemIndex].discontinuedAt = null;
+            // Clear any discontinued flag
+            if (cart.items[cartItemIndex].discontinuedAt) {
+                cart.items[cartItemIndex].discontinuedAt = null;
+            }
         }
 
         await validateCartCoupon(cart);
 
-         const totals = await calculateCartTotals(cart);
-         cart.subtotal = totals.subtotal;
-         cart.discount = totals.discount;
-         cart.tax = totals.tax.toFixed(2);
-         cart.shipping = totals.shipping; 
-         cart.couponDiscount = totals.couponDiscount,
-         cart.totalAmount = totals.totalAmount;
+        const appliedCoupon = cart.appliedCoupon
+            ? (cart.appliedCoupon.code ? cart.appliedCoupon : await Coupon.findById(cart.appliedCoupon))
+            : null;
+        const totals = await calculateCartTotals(cart, null, null, appliedCoupon);
+        cart.subtotal = totals.subtotal;
+        cart.discount = totals.discount;
+        cart.tax = totals.tax.toFixed(2);
+        cart.shipping = totals.shipping; 
+        cart.couponDiscount = totals.couponDiscount;
+        cart.totalAmount = totals.totalAmount;
 
         await cart.save();
+        const [, coupons] = await Promise.all([
+            cart.populate([{ path: 'items.productId' }, { path: 'appliedCoupon' }]),
+            getAvailableCoupons(userData._id)
+        ]);
     
-        const cartData = prepareCartData(cart);
+        const cartData = prepareCartData(cart, appliedCoupon);
 
         res.status(200).json({ 
             success: true, 
             message: "Cart updated successfully", 
-            cart: cartData 
+            cart: cartData,
+            coupons
         });
 
     } catch (error) {
-        console.error("Error updating cart quantity:", error);
         res.status(500).json({ 
             success: false, 
             message: "Failed to update cart", 
@@ -676,7 +665,9 @@ const validateCartCoupon = async (cart) => {
     try {
         if (!cart.appliedCoupon) return cart;
         
-        const coupon = await Coupon.findById(cart.appliedCoupon);
+        const coupon = cart.appliedCoupon.minPurchase !== undefined
+            ? cart.appliedCoupon
+            : await Coupon.findById(cart.appliedCoupon);
         if (!coupon) {
             cart.appliedCoupon = null;
             cart.couponDiscount = 0;
@@ -700,34 +691,49 @@ const validateCartCoupon = async (cart) => {
         }
         return cart;
     } catch (error) {
-        console.error("Error validating cart coupon:", error);
         return cart;
     }
 };
 
-function prepareCartData(cart) {
+async function getAvailableCoupons(userId) {
+    return Coupon.find({
+        status: 'Active',
+        expireOn: { $gte: new Date() },
+        $or: [{ usersUsed: { $ne: userId } }, { usersUsed: { $exists: false } }],
+    }).select('code type discount minPurchase').lean();
+}
+
+function prepareCartData(cart, appliedCoupon = null) {
+    const items = cart.items.map(item => {
+        const productData = item.productId;
+        const productId = productData?._id ? productData._id : productData;
+
+        return {
+            product: {
+                id: productId,
+                name: productData?.productName || '',
+                status: productData?.status || 'Available'
+            },
+            isDiscontinued: !!item.discontinuedAt,
+            quantity: item.quantity,
+            totalPrice: item.totalPrice,
+        };
+    });
+
+    const itemCount = items
+        .filter(item => !item.isDiscontinued && item.product.status !== 'Out of stock')
+        .reduce((total, item) => total + item.quantity, 0);
+
     return {
-        items: cart.items.map(item => {
-            const productData = item.productId;
-            
-            return {
-                product: {
-                    id: productData._id ,
-                    name: productData.productName,
-                    status: productData.status || 'Available'
-                },
-                isDiscontinued: !!item.discontinuedAt,
-                quantity: item.quantity,
-                totalPrice: item.totalPrice,
-    
-            };
-        }),
-        subtotal: cart.subtotal,
-        discount: cart.discount,
-        tax: cart.tax,
-        shipping: cart.shipping,
-        couponDiscount: cart.couponDiscount,
-        totalAmount: cart.totalAmount
+        items,
+        itemCount,
+        subtotal: Number(cart.subtotal || 0),
+        discount: Number(cart.discount || 0),
+        tax: Number(cart.tax || 0).toFixed(2),
+        shipping: Number(cart.shipping || 0),
+        couponDiscount: Number(cart.couponDiscount || 0),
+        couponCode: appliedCoupon?.code || cart.appliedCoupon?.code || null,
+        totalAmount: Number(cart.totalAmount || 0)
     };
 }
 
@@ -741,14 +747,16 @@ const removeFromCart = async (req , res ,next ) => {
     }
     try {
 
-        const cart = await Cart.findOne({ userId: userData._id });
+        const cart = await Cart.findOne({ userId: userData._id })
+            .populate('items.productId')
+            .populate('appliedCoupon');
         if (!cart) {
             return res.status(404).json({ success: false, message: "Cart not found" });
         }
         
          // Find the item index in the cart
          const itemIndex = cart.items.findIndex(item => 
-            item.productId.toString() === productId.toString()
+            (item.productId?._id || item.productId).toString() === productId.toString()
         );
 
         if (itemIndex === -1) {
@@ -759,20 +767,32 @@ const removeFromCart = async (req , res ,next ) => {
  
         // Recalculate cart totals
         await validateCartCoupon(cart);
-        const totals = await calculateCartTotals(cart);
+        const appliedCoupon = cart.appliedCoupon
+            ? (cart.appliedCoupon.code ? cart.appliedCoupon : await Coupon.findById(cart.appliedCoupon))
+            : null;
+        const totals = await calculateCartTotals(cart, null, null, appliedCoupon);
         
         cart.subtotal = totals.subtotal;
         cart.discount = totals.discount;
         cart.tax = totals.tax.toFixed(2);
         cart.shipping = totals.shipping;
-        cart.couponDiscount = totals.couponDiscount,
+        cart.couponDiscount = totals.couponDiscount;
         cart.totalAmount = totals.totalAmount;
 
         await cart.save();
+        const [, coupons] = await Promise.all([
+            cart.populate([{ path: 'items.productId' }, { path: 'appliedCoupon' }]),
+            getAvailableCoupons(userData._id)
+        ]);
         // Prepare cart data for response
-        const cartData = prepareCartData(cart);
+        const cartData = prepareCartData(cart, appliedCoupon);
 
-        return res.status(200).json({success: true,message:"Item removed from cart successfully"})
+        return res.status(200).json({
+            success: true,
+            message: "Item removed from cart successfully",
+            cart: cartData,
+            coupons
+        });
         
     } catch (error) {
         error.statusCode = 500;
@@ -795,26 +815,33 @@ const  proceedToCheckout = async (req , res , next) => {
             return res.status(400).json({ success: false, message: "Cart is empty" });
         } 
         
-        for (const item of cart.items) {
+        const itemChecks = await Promise.all(cart.items.map(async (item) => {
             const product = item.productId;
-
             if (!product) {
-                return res.status(400).json({ success: false, message: "One or more products in your cart are no longer available" });
+                return { error: "One or more products in your cart are no longer available" };
             }
 
             const status = await determineStatus(product._id);
-            product.status = status;
-            await product.save();
+            if (product.status !== status) {
+                product.status = status;
+                await product.save();
+            }
 
             if (status === 'Discontinued') {
-                return res.status(400).json({ success: false, message: `${product.productName} is discontinued and cannot be checked out` });
+                return { error: `${product.productName} is discontinued and cannot be checked out` };
             }
             if (status === 'Out of stock') {
-                return res.status(400).json({ success: false, message: `${product.productName} is out of stock `});
+                return { error: `${product.productName} is out of stock ` };
             }
-            if ( product.quantity < item.quantity) {
-                return res.status(400).json({ success: false, message: `${product.productName} has only ${product.quantity } in stock` });
-            }  
+            if (product.quantity < item.quantity) {
+                return { error: `${product.productName} has only ${product.quantity} in stock` };
+            }
+            return { error: null };
+        }));
+
+        const failedCheck = itemChecks.find(c => c.error);
+        if (failedCheck) {
+            return res.status(400).json({ success: false, message: failedCheck.error });
         }
         req.session.checkoutActive = true;
         req.session.cartId = cart._id;
@@ -846,33 +873,32 @@ const getCheckoutPage = async (req, res ,next) => {
     }
     try {
 
-        // Fetch the user
-        const user = await User.findById(userData._id);
+        const [user, cart, userAddresses, wallet] = await Promise.all([
+            User.findById(userData._id),
+            Cart.findOne({ userId: userData._id })
+                .populate({
+                    path: 'items.productId',
+                    select: 'productName cardImage salePrice regularPrice isListed quantity status',
+                    populate: [
+                        { path: "brand" },
+                        { path: "category" }
+                    ]
+                }),
+            Address.findOne({ userId: userData._id }),
+            Wallet.findOne({ userId: userData._id })
+        ]);
+
         if (!user) {
             return res.redirect("/");
         }
-
-        const cart = await Cart.findOne({ userId: userData._id })
-            .populate({
-                path: 'items.productId',
-                select: 'productName cardImage salePrice regularPrice isListed quantity status',
-                populate: [
-                    { path: "brand" },
-                    { path: "category" }
-                ]
-            });
         
         if (!cart || cart.items.length === 0) {
             return res.status(400).json({ success: false, message: "Cart is empty" });
         }
 
-
-      const userAddresses = await Address.findOne({ userId:userData._id  });
-      const addresses = userAddresses ? userAddresses.addresses : []; 
-      const indianStates = State.getStatesOfCountry("IN");
-
-      const wallet = await Wallet.findOne({userId:userData._id});
-      const walletBalance = wallet ? wallet.balance  : 0;
+        const addresses = userAddresses ? userAddresses.addresses : []; 
+        const indianStates = State.getStatesOfCountry("IN");
+        const walletBalance = wallet ? wallet.balance : 0;
 
 
         const cartItems = await Promise.all(cart.items.map(async item => {
@@ -908,7 +934,6 @@ const getCheckoutPage = async (req, res ,next) => {
                     totalItems,
                     subtotal:cart.subtotal,
                     discount: cart.discount,
-                    discount: cart.discount,
                     couponDiscount : cart.couponDiscount,
                     tax: cart.tax,
                     shipping: cart.shipping,
@@ -940,33 +965,51 @@ const placeOrder = async (req, res, next ) => {
 
         let paymentStatus = "Pending"
 
-        const user = await User.findById(userData._id);
+        const [user, loadedCart, userAddresses] = await Promise.all([
+            User.findById(userData._id),
+            Cart.findOne({ userId: userData._id }).populate({
+                path: "items.productId",
+                select: "productName salePrice regularPrice quantity status",
+                populate: [
+                    { path: "brand" },
+                    { path: "category" },
+                ],
+            }).populate('appliedCoupon'),
+            Address.findOne({ userId: userData._id })
+        ]);
+
         if(!user ){
             return res.status(404).json({success:false , message:"User not found"});
         }
 
-        let cart = await Cart.findOne({ userId: userData._id }).populate({
-            path: "items.productId",
-            select: "productName salePrice regularPrice quantity status",
-            populate: [
-                { path: "brand" },
-                { path: "category" },
-            ],
-        }).populate('appliedCoupon'); 
+        let cart = loadedCart;
 
-            cart.items = cart.items.filter(item => !item.discontinuedAt);
+        if (!cart) {
+            return res.status(400).json({ success: false, message: "Cart is empty" });
+        }
 
-            if(!cart || cart.items.length === 0 ){
-                return res.status(400).json({success:false , message:"Cart is empty"});
-            }
+        cart.items = cart.items.filter(item => !item.discontinuedAt);
+
+        if (cart.items.length === 0) {
+            return res.status(400).json({ success: false, message: "Cart is empty" });
+        }
 
             const appliedCouponId = cart.appliedCoupon;
             const couponDiscount = cart.couponDiscount;
 
-            for(let item  of cart.items){
-                const product = await Product.findById(item.productId._id);
-                if(!product){
-                    return res.status(400).json({success:false,message:"products in your cart are no longer available"})
+            const productIds = cart.items.map(item => item.productId?._id).filter(Boolean);
+            const [freshProducts, statusEntries] = await Promise.all([
+                Product.find({ _id: { $in: productIds } }),
+                Promise.all(productIds.map(async id => [String(id), await determineStatus(id)]))
+            ]);
+            const freshProductMap = new Map(freshProducts.map(p => [String(p._id), p]));
+            const statusMap = new Map(statusEntries);
+
+            const statusSaves = [];
+            for (const item of cart.items) {
+                const product = freshProductMap.get(String(item.productId?._id));
+                if (!product) {
+                    return res.status(400).json({ success: false, message: "products in your cart are no longer available" });
                 }
                 if (product.quantity < item.quantity) {
                     return res.status(400).json({
@@ -975,15 +1018,18 @@ const placeOrder = async (req, res, next ) => {
                     });
                 }
 
-                const status = await determineStatus(product._id);
-                product.status = status;
-                await product.save();
+                const status = statusMap.get(String(product._id));
+                if (product.status !== status) {
+                    product.status = status;
+                    statusSaves.push(product.save());
+                }
 
-                if(status === "Discontinued" ){
-                    return res.status(400).json({success:false,message:`${product.productName} is discontinued and cannot be ordered`})  
+                if (status === "Discontinued") {
+                    if (statusSaves.length) await Promise.all(statusSaves);
+                    return res.status(400).json({ success: false, message: `${product.productName} is discontinued and cannot be ordered` });
                 }
             }
-            const userAddresses = await Address.findOne({ userId: userData._id });
+            if (statusSaves.length) await Promise.all(statusSaves);
             if (!userAddresses) {
                 return res.status(404).json({ success: false, message: "No addresses found for this user" });
             }
@@ -1032,6 +1078,18 @@ const placeOrder = async (req, res, next ) => {
                     if (paymentStatus === "Failed") {
                         return res.status(400).json({ success: false, message: "Payment verification failed" });
                     }
+
+                    const pendingRzp = req.session.pendingRazorpayOrder;
+                    if (pendingRzp?.orderId === razorpay_order_id) {
+                        const expectedPaise = Math.round(Number(cart.totalAmount) * 100);
+                        if (pendingRzp.amountInPaise !== expectedPaise) {
+                            return res.status(400).json({
+                                success: false,
+                                message: "Order total changed during payment. Please try again."
+                            });
+                        }
+                        delete req.session.pendingRazorpayOrder;
+                    }
             }else if (paymentMethod === "COD") {
                 paymentStatus = "Pending";
             };
@@ -1070,19 +1128,19 @@ const placeOrder = async (req, res, next ) => {
                 razorpay_order_id: paymentMethod === 'Online' ? razorpay_order_id : undefined,
             })
 
-            await newOrder.save();
-
-            // Clear the cart
-            await Cart.findOneAndUpdate(
-                { userId: userData._id },
-                { $set: { items: [], subtotal: 0, discount: 0, tax: 0, shipping: 0,couponDiscount : 0, totalAmount: 0 ,appliedCoupon: null } }
-            );
-
-            for(let item  of cart.items){
-                const product = await Product.findById(item.productId._id);
-                product.quantity -= item.quantity;
-                await product.save();
-            }
+            await Promise.all([
+                newOrder.save(),
+                Cart.findOneAndUpdate(
+                    { userId: userData._id },
+                    { $set: { items: [], subtotal: 0, discount: 0, tax: 0, shipping: 0, couponDiscount: 0, totalAmount: 0, appliedCoupon: null } }
+                ),
+                ...cart.items.map(item =>
+                    Product.updateOne(
+                        { _id: item.productId._id },
+                        { $inc: { quantity: -item.quantity } }
+                    )
+                )
+            ]);
 
             req.session.orderId = newOrder.orderId
 
@@ -1098,32 +1156,56 @@ const placeOrder = async (req, res, next ) => {
     }
 };
 
-const createRazorpayOrder = async (req, res , next) => {
+const createRazorpayOrder = async (req, res) => {
     try {
         const { userData } = res.locals;
         const { amount } = req.body;
 
-        // Validate amount
-        if (!amount || isNaN(amount) || amount <= 0) {
-            return res.status(400).json({
-                success: false,
-                message: "Please provide a valid positive amount"
-            });
-        }
-
-        if (!razorpay) {
-            console.error("Razorpay instance is not initialized");
+        if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
             return res.status(500).json({
                 success: false,
-                message: "Payment service is not available"
+                message: "Payment service is not configured"
             });
         }
 
-        const user = await User.findById(userData._id);
+        const cart = await Cart.findOne({ userId: userData._id })
+            .populate("items.productId", "productName quantity")
+            .lean();
+
+        const activeItems = (cart?.items || []).filter(item => !item.discontinuedAt);
+        const authoritativeTotal = cart && activeItems.length > 0
+            ? Number(cart.totalAmount)
+            : Number(amount);
+
+        if (!Number.isFinite(authoritativeTotal) || authoritativeTotal < 1) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid order amount (minimum ₹1)"
+            });
+        }
+
+        for (const item of activeItems) {
+            const product = item.productId;
+            if (!product) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Some products in your cart are no longer available"
+                });
+            }
+            if (product.quantity < item.quantity) {
+                return res.status(400).json({
+                    success: false,
+                    message: `Insufficient stock for ${product.productName}. Only ${product.quantity} units available.`
+                });
+            }
+        }
+
+        const amountInPaise = Math.round(authoritativeTotal * 100);
+        const user = userData;
 
         const receiptId = `order_${Date.now()}`;
         const options = {
-            amount: amount * 100, 
+            amount: amountInPaise,
             currency: "INR",
             receipt: receiptId,
             notes: {
@@ -1135,6 +1217,11 @@ const createRazorpayOrder = async (req, res , next) => {
 
         const order = await razorpay.orders.create(options);
 
+        req.session.pendingRazorpayOrder = {
+            orderId: order.id,
+            amountInPaise: Number(order.amount)
+        };
+
         const transactionId = "ORD" + Date.now() + crypto.randomBytes(3).toString('hex');
 
         return res.status(200).json({
@@ -1142,7 +1229,8 @@ const createRazorpayOrder = async (req, res , next) => {
             message: "Order created successfully",
             order: {
                 id: order.id,
-                amount: order.amount / 100, 
+                amount: Number(order.amount),
+                amountInRupees: Number(order.amount) / 100,
                 currency: order.currency,
                 receipt: order.receipt
             },
@@ -1158,8 +1246,12 @@ const createRazorpayOrder = async (req, res , next) => {
             }
         });
     } catch (error) {
-        error.statusCode = 500;
-        next(error);
+        const statusCode = error?.statusCode && Number.isInteger(error.statusCode) ? error.statusCode : 500;
+        const message = error?.error?.description || error?.message || "Failed to initiate payment";
+        return res.status(statusCode).json({
+            success: false,
+            message
+        });
     }
 };
 
@@ -1171,8 +1263,7 @@ const getOrderFailurePage = async (req, res , next) => {
             return res.redirect('/checkout'); 
         }
  
-        const user = await User.findById(res.locals.userData); 
-        const wallet = await Wallet.findOne({ userId: user._id });
+        const wallet = await Wallet.findOne({ userId: res.locals.userData._id });
         const walletBalance = wallet ? wallet.balance : 0;
 
         res.render('orderFailure', {

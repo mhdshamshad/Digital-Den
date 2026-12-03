@@ -1,8 +1,9 @@
 const { getCloudinary, deleteCloudinaryImage } = require("../config/cloudinary");
 
 class CloudinaryStorage {
-    constructor(folder) {
+    constructor(folder, options = {}) {
         this.folder = folder;
+        this.options = options;
     }
 
     _handleFile(req, file, callback) {
@@ -31,8 +32,13 @@ class CloudinaryStorage {
         };
 
         try {
+            const uploadOptions = {
+                folder: this.folder,
+                resource_type: "image",
+                ...this.options
+            };
             const uploadStream = getCloudinary().uploader.upload_stream(
-                { folder: this.folder, resource_type: "image" },
+                uploadOptions,
                 finish
             );
             file.stream.on("error", (error) => {

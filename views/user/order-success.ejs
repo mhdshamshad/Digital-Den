@@ -1,7 +1,7 @@
 <%- include('../partial/user/header') %>
 <link rel="stylesheet" href="/style/user/orderSuccuss.css">
 
-    <div class="container py-5 animate-in">
+    <div class="container py-5 animate-in dd-order-success-page">
         <div class="row justify-content-center">
             <div class="col-lg-8">
                 <div class="success-container text-center">
@@ -31,7 +31,7 @@
                         </div>
                         <div class="detail-row">
                             <span class="detail-label">Total Amount:</span>
-                            <span class="detail-value fw-bold" style="color: var(--accent-color);">₹ <%= order.finalAmount %></span>
+                            <span class="detail-value fw-bold" style="color: var(--accent-color);">₹ <%= Number(order.finalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>
                         </div>
                     </div>
                     
@@ -72,23 +72,23 @@
                         <div class="order-summary">
                             <div class="detail-row">
                                 <span class="detail-label">Subtotal:</span>
-                                <span class="detail-value">₹<%= order.totalPrice %></span>
+                                <span class="detail-value">₹<%= Number(order.totalPrice || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>
                             </div>
                             <div class="detail-row">
                                 <span class="detail-label">Discount:</span>
-                                <span class="detail-value"><%= order.discount %></span>
+                                <span class="detail-value">-₹<%= Number(order.discount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>
                             </div>
                             <div class="detail-row">
                                 <span class="detail-label">Tax:</span>
-                                <span class="detail-value"><%= order.tax%></span>
+                                <span class="detail-value">₹<%= Number(order.tax || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>
                             </div>
                             <div class="detail-row">
                                 <span class="detail-label">Shipping:</span>
-                                <span class="detail-value"><%= order.shipping === 0  ?  "FREE" : order.shipping %></span>
+                                <span class="detail-value"><%= Number(order.shipping || 0) === 0 ? "FREE" : `₹${Number(order.shipping).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` %></span>
                             </div>
                             <div class="detail-row">
                                 <span class="detail-label fw-bold">Total:</span>
-                                <span class="detail-value fw-bold" style="color: var(--accent-color);">₹<%= order.finalAmount %></span>
+                                <span class="detail-value fw-bold" style="color: var(--accent-color);">₹<%= Number(order.finalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>
                             </div>
                         </div>
                     </div> 

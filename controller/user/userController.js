@@ -131,12 +131,12 @@ const signup = async(req,res,next) =>{
         req.session.userOtp = otp;
         req.session.otpExpires = Date.now() + 60 *1000 ;
         req.session.userData = {
-            username,email,password,
+            username,
+            email: email.trim().toLowerCase(),
+            password,
             referralCode: normalizedReferralCode || null
         };
 
-        
-        console.log("Otp generated:",otp);
         return res.status(200).json({
             success: true,
             message: "Signup successful",
@@ -167,11 +167,7 @@ const verifyOTP = async(req, res , next)=>{
             return res.status(400).json({ success:false,message:"OTP is required!"})
         }
 
-        console.log("req.body otp:",otp)
-        console.log("session stored OTP:",req.session.userOtp);
-
         if(req.session.otpExpires && Date.now() > req.session.otpExpires){
-            console.log("session :",req.session.otpExpires , "current date" ,Date.now() ,"is legible:", Date.now() > req.session.otpExpires );
             return res.status(400).json({success:false,message:"OTP session expired. Please request a new OTP"})
         }
         if(otp !== req.session.userOtp ){
@@ -211,12 +207,11 @@ const verifyOTP = async(req, res , next)=>{
 
 const resendOtp = async (req, res ,next)=>{
     try {
-        
-        const { email, username } = req.session.userData;
+        const { email, username } = req.session.userData || {};
         if(!email){
-            res.status(500).json({
+            return res.status(400).json({
                 success:false,
-                message:"Email not found , pls try again!"
+                message:"Session expired, please try signing up again!"
             });
         } 
 
@@ -232,7 +227,6 @@ const resendOtp = async (req, res ,next)=>{
             });
         }
 
-        console.log("Resend otp:",otp);
         return res.status(200).json({
             success: true,
             message: "OTP resent successfully"
@@ -276,7 +270,6 @@ const forgotPassword = async (req , res ,next) => {
         const findUser = await User.findOne({email, isAdmin:false});
 
         if(!findUser){
-            console.log("user not found with this email ")
             return res.status(400).json({
                 success: false,
                 message: "No User Found with this email ...Please signup to enjoy our shopping..."
@@ -295,9 +288,9 @@ const forgotPassword = async (req , res ,next) => {
         }
         req.session.userOtp = otp;
         req.session.otpExpires = Date.now() + 60 *1000 ;
-        req.session.userData = {email};
+        req.session.userData = {email: findUser.email};
+        req.session.resetOtpVerified = false;
 
-        console.log("Otp generated:",otp);
         return res.status(200).json({
             success: true,
             message: "Email Sent successfully",
@@ -320,7 +313,6 @@ const getResetOtpPage = async (req , res ) => {
 const forgotOtp = async (req , res ,next) =>{
     try {
         const {otp } = req.body;
-        console.log(otp)
 
         if(!otp || !req.session.userOtp){
             return res.status(400).json({
@@ -328,14 +320,15 @@ const forgotOtp = async (req , res ,next) =>{
                 message:"OTP is required!",
             })
         }
-        console.log("session stored OTP:",req.session.userOtp);
 
         if(req.session.otpExpires && Date.now() > req.session.otpExpires){
             return res.status(400).json({success:false,message:"OTP session expired. Please request a new OTP"})
         }
         
         if(otp === req.session.userOtp ){
-
+            req.session.resetOtpVerified = true;
+            delete req.session.userOtp;
+            delete req.session.otpExpires;
             res.setHeader('Cache-Control', 'no-store',);
             return  res.json({
                 success:true,
@@ -343,10 +336,10 @@ const forgotOtp = async (req , res ,next) =>{
                 redirectUrl:"/reset-password"
             });
         }else {
-            res.status(400).json(({ 
+            return res.status(400).json({ 
                 success:false,
                 message:"Invalid OTP, Please try again"
-            }))
+            });
         }
 
     } catch (error) {
@@ -386,14 +379,8 @@ const resendResetOtp = async (req , res ,next) =>{
 
         req.session.userOtp = otp;
         req.session.otpExpires = Date.now() + 60 *1000 ;
-        if(! emailSent){
-            return res.status(500).json({
-                success: false,
-                message: "Failed to send email, please try again later"
-            });
-        }
+        req.session.resetOtpVerified = false;
 
-        console.log("Resend otp:",otp);
         return res.status(200).json({
             success: true,
             message: "OTP resent successfully"
@@ -416,6 +403,12 @@ const loadResetPassword = async (req, res) => {
 const ResetPassword = async (req , res ,next) => {
     try {
         const {password} = req.body;
+        if (!req.session.resetOtpVerified || !req.session.userData?.email) {
+            return res.status(403).json({
+                success: false,
+                message: "OTP verification required before resetting password"
+            });
+        }
         const {email} =  req.session.userData;  
 
         if(!password ){
@@ -426,7 +419,7 @@ const ResetPassword = async (req , res ,next) => {
         }
         const hashPassword = await bcrypt.hash(password,10);
         if(! hashPassword){
-            res.status(500).json({
+            return res.status(500).json({
                 success:false,
                 message:"An error found while processing!",
             })
@@ -445,10 +438,12 @@ const ResetPassword = async (req , res ,next) => {
             })
         }
 
-        req.session.user = updateUser._id;
+        delete req.session.resetOtpVerified;
+        delete req.session.userOtp;
+        delete req.session.otpExpires;
+        delete req.session.userData;
         res.setHeader('Cache-Control', 'no-store');
 
-        console.log("User Password reset successfully!!")
         return res.status(200).json({
             success: true,
             message: "Password reset successfully",

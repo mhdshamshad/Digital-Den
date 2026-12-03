@@ -20,7 +20,7 @@
                     </div>
                     <div class="summary-card spent">
                         <div class="summary-title"><i class="bi bi-wallet2"></i>Total Spent</div>
-                        <div class="summary-value" id="total-spent">₹<%= summary.totalSpend %></div>
+                        <div class="summary-value" id="total-spent">₹<%= Number(summary.totalSpend || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></div>
                     </div>
                 </div>
 
@@ -177,8 +177,8 @@
                 <p>Please provide a reason for return:</p>
                 <form id="returnOrderForm">
                     <div class="mb-3">
-                        <label class="form-label">Reason for cancellation</label>
-                        <select class="form-select" name="reason" id="cancel-reason-select">
+                        <label class="form-label">Reason for return</label>
+                        <select class="form-select" name="reason" id="return-order-reason-select">
                             <option value="">Select a reason</option>
                             <option value="changed_mind">Changed my mind</option>
                             <option value="wrong_item">Ordered wrong item</option>
@@ -188,13 +188,13 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Reason:</label>
-                        <textarea class="form-control" name="comments" id="return-reason" rows="3" placeholder="Enter reason..."></textarea>
+                        <textarea class="form-control" name="comments" id="return-order-comments" rows="3" placeholder="Enter reason..."></textarea>
                         <div class="invalid-feedback"></div>
                     </div>
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
                 <button type="submit" form="returnOrderForm" class="btn btn-primary">Submit Return</button>
             </div>
         </div>
@@ -213,8 +213,8 @@
                 <p>Please provide a reason for returning this item:</p>
                 <form id="returnItemForm">
                     <div class="mb-3">
-                        <label class="form-label">Reason for cancellation</label>
-                        <select class="form-select" name="reason" id="cancel-reason-select">
+                        <label class="form-label">Reason for return</label>
+                        <select class="form-select" name="reason" id="return-item-reason-select">
                             <option value="">Select a reason</option>
                             <option value="changed_mind">Changed my mind</option>
                             <option value="wrong_item">Ordered wrong item</option>
@@ -224,7 +224,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Reason:</label>
-                        <textarea class="form-control" name="comments" id="return-reason" rows="3" placeholder="Enter reason..."></textarea>
+                        <textarea class="form-control" name="comments" id="return-item-comments" rows="3" placeholder="Enter reason..."></textarea>
                         <div class="invalid-feedback"></div>
                     </div>
                 </form>
@@ -236,13 +236,94 @@
         </div>
     </div>
 </div>
+
+<!-- Rate & Review Order Item Modal -->
+<div class="modal fade" id="reviewOrderItemModal" tabindex="-1" aria-labelledby="reviewOrderItemModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reviewOrderItemModalLabel">Rate &amp; Review Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-3" id="orderReviewProductName"></p>
+                <form id="reviewOrderItemForm">
+                    <input type="hidden" id="orderReviewOrderId" name="orderId">
+                    <input type="hidden" id="orderReviewProductId" name="productId">
+                    <input type="hidden" id="orderReviewExistingId" value="">
+                    <div class="mb-3">
+                        <label class="form-label">Your Rating *</label>
+                        <div class="d-flex align-items-center gap-2" id="orderReviewStars">
+                            <% for (let s = 1; s <= 5; s++) { %>
+                                <i class="far fa-star fs-4 order-review-star" data-rating="<%= s %>"></i>
+                            <% } %>
+                        </div>
+                        <input type="hidden" name="rating" id="orderReviewRatingInput" value="0">
+                        <div class="invalid-feedback review"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="orderReviewTitle" class="form-label">Review Title *</label>
+                        <input type="text" class="form-control" id="orderReviewTitle" name="reviewTitle" placeholder="Summarize your experience">
+                        <div class="invalid-feedback reviewTitle"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="orderReviewText" class="form-label">Your Review *</label>
+                        <textarea class="form-control" id="orderReviewText" name="reviewText" rows="4" placeholder="Share how the product performs for you"></textarea>
+                        <div class="invalid-feedback reviewText"></div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-outline-danger d-none" id="deleteOrderReviewBtn">
+                    <i class="bi bi-trash me-1"></i> Delete
+                </button>
+                <div class="ms-auto d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" form="reviewOrderItemForm" class="btn btn-primary" id="saveOrderReviewBtn">Submit Review</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 <input type="hidden"  id="currentPage" value="<%= pagination.currentPage %>">
 <input type="hidden"  id="paginationLimit" value="<%= pagination.limit %>">
 
+<script type="application/json" id="ordersInitialData"><%- JSON.stringify(orders || []) %></script>
+<script type="application/json" id="reviewsByProductInitialData"><%- JSON.stringify(typeof reviewsByProduct !== 'undefined' ? reviewsByProduct : {}) %></script>
+<script type="application/json" id="reviewsByOrderItemInitialData"><%- JSON.stringify(typeof reviewsByOrderItem !== 'undefined' ? reviewsByOrderItem : {}) %></script>
 <script>
 
-     // Store orders data for invoice modal
-        let ordersData = <%- JSON.stringify(orders) %>; 
+     // Store orders and user reviews data
+        let ordersData = JSON.parse(document.getElementById('ordersInitialData')?.textContent || '[]');
+        let reviewsByProduct = JSON.parse(document.getElementById('reviewsByProductInitialData')?.textContent || '{}');
+        let reviewsByOrderItem = JSON.parse(document.getElementById('reviewsByOrderItemInitialData')?.textContent || '{}');
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function renderStarsHtml(rating) {
+            const val = Number(rating) || 0;
+            let html = '';
+            for (let s = 1; s <= 5; s++) {
+                html += s <= val
+                    ? '<i class="fas fa-star" aria-hidden="true"></i>'
+                    : '<i class="far fa-star" aria-hidden="true"></i>';
+            }
+            return html;
+        }
+
+        function formatINR(amount) {
+            return Number(amount || 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
      document.addEventListener("DOMContentLoaded", () => {
         // State to keep track of current filters, sort, search, and page
         let currentPage = document.getElementById("currentPage").value ;
@@ -316,13 +397,16 @@
                     throw new Error(data.message || 'Failed to fetch orders');
                 }
 
-                // Update summary
+                // Update summary & cached data
+                ordersData = data.orders || [];
+                reviewsByProduct = data.reviewsByProduct || {};
+                reviewsByOrderItem = data.reviewsByOrderItem || {};
                 document.getElementById('total-orders').textContent = data.summary.totalOrders;
                 document.getElementById('active-orders').textContent = data.summary.activeOrders;
-                document.getElementById('total-spent').textContent = `₹${data.summary.totalSpend.toLocaleString('en-IN')}`;
+                document.getElementById('total-spent').textContent = `₹${Number(data.summary.totalSpend || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
                 // Render orders
-                renderOrders(data.orders);
+                renderOrders(ordersData);
 
                 // Render pagination
                 renderPagination(data.pagination);
@@ -397,28 +481,86 @@
                     
                     <div class="order-details">
                         <div class="order-items">
-                            ${order.orderedItems.map(item => `
-                                <div class="item-row">
-                                    <img src="${item.product.cardImage}" alt="Product" class="item-image">
-                                    <div class="item-details">
-                                        <div class="item-name">${item.product.productName}</div>
-                                        <div class="item-price">Qty: ${item.quantity} × ₹${item.price} = ₹${item.quantity * item.price}</div>
-                                    </div>
-                                    ${((order.status === 'Delivered' ||  order.status === 'Partially Returned' ||  order.status === 'Return Request') && (item.returnStatus ===  'Not Returned' ))? `
+                            ${order.orderedItems.map(item => {
+                                const orderMongoId = order?._id ? String(order._id) : '';
+                                const prodId = item.product?._id ? String(item.product._id) : '';
+                                const prodName = item.product?.productName || 'Product';
+                                const prodImg = item.product?.cardImage || '/images/user/editorial/laptop-pro.jpg';
+                                const canReviewOrder = ['Delivered', 'Partially Returned', 'Return Request', 'Returned'].includes(order.status) && prodId;
+                                const orderItemKey = (orderMongoId && prodId) ? `${orderMongoId}:${prodId}` : '';
+                                const orderOwnedRev = orderItemKey ? reviewsByOrderItem[orderItemKey] : null;
+                                const anyProductRev = prodId ? reviewsByProduct[prodId] : null;
+                                // Show review only on the order that submitted it (or legacy review without orderId on an eligible order)
+                                const existingRev = orderOwnedRev || (canReviewOrder && anyProductRev && !anyProductRev.orderId ? anyProductRev : null);
+                                const reviewDateStr = existingRev?.createdAt
+                                    ? new Date(existingRev.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                                    : '';
+                                return `
+                                <div class="order-item-block">
+                                    <div class="item-row">
+                                        <img src="${escapeHtml(prodImg)}" alt="${escapeHtml(prodName)}" class="item-image">
+                                        <div class="item-details">
+                                            <div class="item-name">${escapeHtml(prodName)}</div>
+                                            <div class="item-price">Qty: ${item.quantity} × ₹${formatINR(item.price)} = ₹${formatINR(item.quantity * item.price)}</div>
+                                        </div>
                                         <div class="item-actions">
-                                            <button class="btn btn-sm btn-outline" data-bs-toggle="modal" data-bs-target="#returnItemModal" data-item-id="${item._id}">
-                                                <i class="bi bi-arrow-return-left"></i>Return
-                                            </button>
+                                            ${(canReviewOrder && !existingRev) ? `
+                                                <button type="button" class="btn btn-sm btn-primary order-review-trigger"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#reviewOrderItemModal"
+                                                    data-order-mongo-id="${order._id}"
+                                                    data-product-id="${prodId}"
+                                                    data-product-name="${escapeHtml(prodName)}">
+                                                    <i class="far fa-star me-1"></i>Rate &amp; Review
+                                                </button>
+                                            ` : ''}
+                                            ${((order.status === 'Delivered' || order.status === 'Partially Returned' || order.status === 'Return Request') && (item.returnStatus === 'Not Returned')) ? `
+                                                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#returnItemModal" data-item-id="${item._id}">
+                                                    <i class="bi bi-arrow-return-left"></i> Return
+                                                </button>
+                                            ` : ''}
+                                            ${item.returnStatus !== 'Not Returned' ? `
+                                                <span class="badge bg-${item.returnStatus === 'Return Requested' ? 'warning text-dark' : 'secondary'}">
+                                                    ${escapeHtml(item.returnStatus)}
+                                                </span>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                    ${existingRev ? `
+                                        <div class="order-item-review">
+                                            <div class="order-item-review-head">
+                                                <div class="d-flex align-items-center flex-wrap gap-2">
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                                        <i class="bi bi-patch-check-fill me-1"></i>Your Review
+                                                    </span>
+                                                    <span class="order-item-review-stars" aria-label="${existingRev.rating} out of 5 stars">
+                                                        ${renderStarsHtml(existingRev.rating)}
+                                                        <span class="fw-semibold text-body ms-1">${Number(existingRev.rating).toFixed(1)}</span>
+                                                    </span>
+                                                    ${reviewDateStr ? `<span class="text-muted small">· ${reviewDateStr}</span>` : ''}
+                                                </div>
+                                                ${canReviewOrder ? `
+                                                    <button type="button" class="btn btn-sm btn-outline-primary order-review-trigger"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#reviewOrderItemModal"
+                                                        data-order-mongo-id="${order._id}"
+                                                        data-product-id="${prodId}"
+                                                        data-product-name="${escapeHtml(prodName)}"
+                                                        data-review-id="${existingRev._id}"
+                                                        data-rating="${existingRev.rating}"
+                                                        data-title="${escapeHtml(existingRev.title || '')}"
+                                                        data-feedback="${escapeHtml(existingRev.feedback || '')}">
+                                                        <i class="fas fa-edit me-1"></i>Edit
+                                                    </button>
+                                                ` : ''}
+                                            </div>
+                                            <div class="order-item-review-title">${escapeHtml(existingRev.title || '')}</div>
+                                            <p class="order-item-review-text">${escapeHtml(existingRev.feedback || '')}</p>
                                         </div>
                                     ` : ''}
-                                     ${item.returnStatus !=  'Not Returned' ? `
-                                         <span class="badge badge-${item.returnStatus  === 'Return Requested' ? 'warning' : 'danger'}">
-                                           <i class="bi bi-${ item.returnStatus === 'Return Requested' ? 'arrow-counterclockwise' : (item.returnStatus === 'Cancelled' && order.paymentStatus !== 'Refunded')? 'x-circle' : 'box-arrow-in-left' }"></i>
-                                            ${item.returnStatus } 
-                                        </span>
-                                    ` : ''}
                                 </div>
-                            `).join('')}
+                            `;
+                            }).join('')}
                         </div>
                     </div>
                     
@@ -532,65 +674,84 @@
 
                     if (!order) {
                         Swal.fire('Error', `Order with ID ${orderId} not found`, 'error');
-                        document.getElementById('invoice-body').innerHTML = '<p>Error: Order not found</p>';
+                        document.getElementById('invoice-body').innerHTML = '<p class="mb-0">Error: Order not found</p>';
                         return;
                     }
 
-                    const itemsHtml = order.orderedItems.map(item => `
+                    const itemsHtml = order.orderedItems.map((item, idx) => `
                         <tr>
-                            <td>${item.product.productName}</td>
+                            <td>${idx + 1}</td>
+                            <td>${escapeHtml(item.product?.productName || 'Product')}</td>
                             <td>${item.quantity}</td>
-                            <td>₹${item.price}</td>
-                            <td>₹${item.quantity * item.price}</td>
+                            <td>₹${formatINR(item.price)}</td>
+                            <td>₹${formatINR(item.quantity * item.price)}</td>
                         </tr>
                     `).join('');
 
+                    const invDate = new Date(order.invoiceDate || order.createdAt).toLocaleDateString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric'
+                    });
+                    const addr = order.address || {};
+                    const cityLine = [addr.landmark, `${addr.city || ''} ${addr.pincode || ''}`.trim()].filter(Boolean).join(', ');
+                    const discountAmt = Number(order.discount || 0);
+                    const couponAmt = Number(order.couponDiscount || 0);
+                    const expectedWithoutCoupon = (Number(order.totalPrice || 0) - discountAmt + Number(order.tax || 0) + Number(order.shipping || 0));
+                    const expectedWithCoupon = expectedWithoutCoupon - couponAmt;
+                    const showSeparateCoupon = couponAmt > 0 && Math.abs(expectedWithCoupon - Number(order.finalAmount || 0)) < Math.abs(expectedWithoutCoupon - Number(order.finalAmount || 0));
+
                     document.getElementById('invoice-body').innerHTML = `
-                        <div class="invoice-container">
+                        <div class="invoice-container" data-order-id="${escapeHtml(order.orderId)}">
                             <div class="invoice-header">
                                 <div>
-                                    <div class="d-flex align-items-center mb-2">
-                                        <span class="fs-3 fw-bold me-2">DIGITAL DEN</span>
-                                    </div>
-                                    <p class="tagline">Your Trusted Tech Hub</p>
+                                    <h2 class="invoice-brand-title">DIGITAL DEN</h2>
+                                    <p class="tagline">Your Trusted Tech Hub · support@digitalden.in</p>
                                 </div>
-                                <div class="text-md-end">
-                                    <p class="mb-1">
-                                        <span class="label">Order ID:</span>
-                                        <span class="ms-1 order-id">${order.orderId}</span>
-                                    </p>
-                                    <p class="mb-0">
-                                        <span class="label">Date:</span>
-                                        <span class="ms-1">${new Date(order.createdAt).toLocaleDateString()}</span>
-                                    </p>
+                                <div class="invoice-doc-meta">
+                                    <div class="invoice-doc-badge">Tax Invoice</div>
+                                    <p><span class="label">Order ID:</span> <span class="order-id">${escapeHtml(order.orderId)}</span></p>
+                                    <p><span class="label">Date:</span> ${escapeHtml(invDate)}</p>
                                 </div>
                             </div>
+
                             <div class="customer-info">
-                                <div class="d-flex flex-column flex-md-row justify-content-between">
-                                    <div>
-                                        <h6 class="section-label">Shipping To</h6>
-                                        <h5 class="customer-name">${order.address.name}</h5>
-                                        <p class="address">
-                                            ${order.address.addressLine} <br>
-                                            ${order.address.landmark}, ${order.address.city} ${order.address.pincode},<br>
-                                            ${order.address.state}, India<br>
-                                            <span class="phone-label">Phone:</span> +91 ${order.address.phone}
-                                        </p>
+                                <div>
+                                    <h6 class="section-label">Shipping To</h6>
+                                    <h5 class="customer-name">${escapeHtml(addr.name || '')}</h5>
+                                    <p class="address">
+                                        ${escapeHtml(addr.addressLine || '')}<br>
+                                        ${cityLine ? `${escapeHtml(cityLine)}<br>` : ''}
+                                        ${escapeHtml(addr.state || '')}, India<br>
+                                        <span class="phone-label">Phone:</span> +91 ${escapeHtml(addr.phone || '')}
+                                    </p>
+                                </div>
+                                <div class="invoice-payment-box">
+                                    <h6 class="section-label">Order &amp; Payment</h6>
+                                    <div class="invoice-payment-row">
+                                        <span class="label">Method</span>
+                                        <span class="payment-badge">${order.paymentMethod === 'COD' ? 'Cash On Delivery' : escapeHtml(order.paymentMethod || '')}</span>
                                     </div>
-                                    <div class="mt-3 mt-md-0">
-                                        <h6 class="section-label">Payment Method</h6>
-                                        <span class="payment-badge">${order.paymentMethod === "COD" ? "Cash On Delivery" : order.paymentMethod}</span>
+                                    <div class="invoice-payment-row">
+                                        <span class="label">Payment Status</span>
+                                        <strong>${escapeHtml(order.paymentStatus || 'Pending')}</strong>
+                                    </div>
+                                    <div class="invoice-payment-row">
+                                        <span class="label">Order Status</span>
+                                        <strong>${escapeHtml(order.status || '')}</strong>
                                     </div>
                                 </div>
                             </div>
+
                             <div class="invoice-items">
                                 <div class="table-responsive">
-                                    <table class=" invoice-table">
+                                    <table class="invoice-table">
                                         <thead>
                                             <tr>
+                                                <th scope="col">#</th>
                                                 <th scope="col">Item</th>
                                                 <th scope="col">Qty</th>
-                                                <th scope="col">Price</th>
+                                                <th scope="col">Unit Price</th>
                                                 <th scope="col">Total</th>
                                             </tr>
                                         </thead>
@@ -600,94 +761,126 @@
                                     </table>
                                 </div>
                             </div>
+
                             <div class="summary-section">
-                                <table class=" table-borderless summary-table">
+                                <table class="summary-table">
                                     <tr>
-                                        <td><span class="label">Subtotal</span></td>
-                                        <td>₹${order.totalPrice.toLocaleString('en-IN')}</td>
+                                        <td>Subtotal</td>
+                                        <td>₹${formatINR(order.totalPrice)}</td>
                                     </tr>
                                     <tr>
-                                        <td><span class="label">Shipping</span></td>
-                                        <td>₹${order.shipping.toLocaleString('en-IN')}</td>
+                                        <td>Shipping</td>
+                                        <td>${Number(order.shipping || 0) === 0 ? 'Free' : `₹${formatINR(order.shipping)}`}</td>
                                     </tr>
                                     <tr>
-                                        <td><span class="label">Tax</span></td>
-                                        <td>₹${order.tax.toLocaleString('en-IN')}</td>
+                                        <td>Tax</td>
+                                        <td>₹${formatINR(order.tax)}</td>
                                     </tr>
-                                    <tr>
-                                        <td><span class="label">Discount</span></td>
-                                        <td class="discount">-${order.discount.toLocaleString('en-IN')}</td>
-                                    </tr>
+                                    ${discountAmt > 0 ? `
+                                        <tr>
+                                            <td>Discount</td>
+                                            <td class="discount">-₹${formatINR(discountAmt)}</td>
+                                        </tr>
+                                    ` : ''}
+                                    ${showSeparateCoupon ? `
+                                        <tr>
+                                            <td>Coupon Discount</td>
+                                            <td class="discount">-₹${formatINR(couponAmt)}</td>
+                                        </tr>
+                                    ` : ''}
                                     <tr class="final-total">
-                                        <td><span>Final Total</span></td>
-                                        <td>₹${order.finalAmount.toLocaleString('en-IN')}</td>
+                                        <td>Grand Total</td>
+                                        <td>₹${formatINR(order.finalAmount)}</td>
                                     </tr>
                                 </table>
                             </div>
+
                             <div class="thank-you-section">
                                 <p>Thank you for shopping with <span class="highlight">DIGITAL DEN</span>!</p>
+                                <p class="invoice-footnote">This is a computer-generated invoice and does not require a physical signature.</p>
                             </div>
                         </div>
-                        <div class="text-center">
-                            <button type="button" class="btn btn-primary" id="download-invoice" >
+
+                        <div class="d-flex justify-content-end gap-2 mt-3">
+                            <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Close</button>
+                            <button type="button" class="btn btn-primary" id="download-invoice">
                                 <i class="fas fa-download me-1"></i> Download PDF
                             </button>
                         </div>
                     `;
                 });
             });
-        
- 
-             //pdf 
-             document.addEventListener('click', async function (e) {
-                if (e.target && e.target.id === 'download-invoice') {
-                    const invoiceElement = document.querySelector('#invoice-body .invoice-container');
 
-                    if (!invoiceElement) {
-                        Swal.fire('Error', 'Invoice content not found', 'error');
-                        return;
-                    }
+            // PDF export (fixed-width A4 paper clone for crisp alignment)
+            document.addEventListener('click', async function (e) {
+                const downloadBtn = e.target.closest('#download-invoice');
+                if (!downloadBtn) return;
 
-                    // Clone and style for black-and-white
-                    const clone = invoiceElement.cloneNode(true);
-                    clone.style.backgroundColor = '#fff';
-                    clone.style.color = '#000';
-                    clone.querySelectorAll('*').forEach(el => {
-                        el.style.backgroundColor = 'transparent';
-                        el.style.color = '#000';
-                        el.style.borderColor = '#000';
-                        el.style.boxShadow = 'none';
-                    });
-
-                    // Temporarily add to DOM to render
-                    document.body.appendChild(clone);
-                    clone.style.position = 'absolute';
-                    clone.style.left = '-9999px';
-
-                    // Render canvas from DOM
-                    const canvas = await html2canvas(clone, {
-                        scale: 2,
-                        useCORS: true,
-                        backgroundColor: '#ffffff',
-                        logging: false
-                    });
-
-                    // Remove the clone
-                    document.body.removeChild(clone);
-;
-
-                    const imgData = canvas.toDataURL('image/png');
-                    const { jsPDF } = window.jspdf;
-                    const pdf = new jsPDF('p', 'mm', 'a4');
-              
-                    const pdfWidth = pdf.internal.pageSize.getWidth();
-                    const padding = 10; 
-                    const contentWidth = pdfWidth - padding * 2;
-                    const pdfHeight = (canvas.height * contentWidth) / canvas.width;
-
-                    pdf.addImage(imgData, 'PNG', padding, 10, contentWidth, pdfHeight)
-                    pdf.save(`Invoice_DigitalDen_${new Date().toISOString().slice(0,10)}.pdf`);
+                const invoiceElement = document.querySelector('#invoice-body .invoice-container');
+                if (!invoiceElement) {
+                    Swal.fire('Error', 'Invoice content not found', 'error');
+                    return;
                 }
+
+                const runLock = window.ddLockButton || ((_, fn) => fn());
+                await runLock(downloadBtn, async () => {
+                    const stage = document.createElement('div');
+                    stage.className = 'invoice-pdf-stage';
+
+                    const clone = invoiceElement.cloneNode(true);
+                    clone.classList.add('invoice-pdf-mode');
+                    stage.appendChild(clone);
+                    document.body.appendChild(stage);
+
+                    try {
+                        const canvas = await html2canvas(clone, {
+                            scale: 2,
+                            useCORS: true,
+                            backgroundColor: '#ffffff',
+                            width: 794,
+                            windowWidth: 794,
+                            logging: false
+                        });
+
+                        const imgData = canvas.toDataURL('image/png');
+                        const { jsPDF } = window.jspdf;
+                        const pdf = new jsPDF('p', 'mm', 'a4');
+
+                        const pageWidth = pdf.internal.pageSize.getWidth();
+                        const pageHeight = pdf.internal.pageSize.getHeight();
+                        const margin = 10;
+                        const contentWidth = pageWidth - margin * 2;
+                        const usableHeight = pageHeight - margin * 2;
+                        const totalImgHeight = (canvas.height * contentWidth) / canvas.width;
+
+                        let heightLeft = totalImgHeight;
+                        let positionY = margin;
+
+                        pdf.addImage(imgData, 'PNG', margin, positionY, contentWidth, totalImgHeight);
+                        pdf.setFillColor(255, 255, 255);
+                        pdf.rect(0, 0, pageWidth, margin, 'F');
+                        pdf.rect(0, pageHeight - margin, pageWidth, margin, 'F');
+                        heightLeft -= usableHeight;
+
+                        while (heightLeft > 1) {
+                            positionY = margin - (totalImgHeight - heightLeft);
+                            pdf.addPage();
+                            pdf.addImage(imgData, 'PNG', margin, positionY, contentWidth, totalImgHeight);
+                            pdf.setFillColor(255, 255, 255);
+                            pdf.rect(0, 0, pageWidth, margin, 'F');
+                            pdf.rect(0, pageHeight - margin, pageWidth, margin, 'F');
+                            heightLeft -= usableHeight;
+                        }
+
+                        const docOrderId = invoiceElement.dataset.orderId || new Date().toISOString().slice(0, 10);
+                        pdf.save(`Invoice_${docOrderId}.pdf`);
+                    } catch (err) {
+                        console.error('Invoice PDF generation failed:', err);
+                        Swal.fire('Error', 'Failed to generate invoice PDF.', 'error');
+                    } finally {
+                        document.body.removeChild(stage);
+                    }
+                }, 'Generating PDF...');
             });
 
 
@@ -762,30 +955,39 @@
                         }
                     });
 
-                    try {
-                        const response = await fetch(`/order/cancel/${currentOrderId}`, {
-                            method: 'POST',
-                            body: JSON.stringify(jsonData),
-                            headers: { 'Content-Type': 'application/json' },
-                        });
+                    const submitBtn = document.querySelector('button[type="submit"][form="cancelOrderForm"]');
+                    const runLock = window.ddLockButton || ((_, fn) => fn());
 
-                        const data = await response.json();
-                        if (!response.ok || !data.success) {
-                            if (data.errors) {
-                                displayFormErrors(cancelOrderForm, data.errors);
-                            }
-                            Swal.fire('Error', data.message || 'Please correct the errors in the form.', 'error');
-                        } else {
-                            Swal.fire('Success', 'Order canceled successfully', 'success')
-                                .then(() => {
-                                    fetchOrders(); // Refresh orders without reloading
-                                    bootstrap.Modal.getInstance(document.getElementById('cancelOrderModal')).hide();
+                    await runLock(submitBtn, async () => {
+                        try {
+                            const response = await fetch(`/order/cancel/${currentOrderId}`, {
+                                method: 'POST',
+                                body: JSON.stringify(jsonData),
+                                headers: { 'Content-Type': 'application/json' },
+                            });
+
+                            const data = await response.json();
+                            if (!response.ok || !data.success) {
+                                if (data.errors) {
+                                    displayFormErrors(cancelOrderForm, data.errors);
+                                }
+                                Swal.fire('Error', data.message || 'Please correct the errors in the form.', 'error');
+                            } else {
+                                bootstrap.Modal.getInstance(document.getElementById('cancelOrderModal'))?.hide();
+                                fetchOrders();
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Success',
+                                    text: 'Order canceled successfully',
+                                    timer: 900,
+                                    showConfirmButton: false
                                 });
+                            }
+                        } catch (error) {
+                            console.error('Cancel order error:', error);
+                            Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
                         }
-                    } catch (error) {
-                        console.error('Cancel order error:', error);
-                        Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
-                    }
+                    }, 'Cancelling...');
                 });
             }
 
@@ -812,30 +1014,39 @@
                         }
                     });
 
-                    try {
-                        const response = await fetch(`/order/return/${returnOrderId}`, {
-                            method: 'POST',
-                            body: JSON.stringify(jsonData),
-                            headers: { 'Content-Type': 'application/json' },
-                        });
+                    const submitBtn = document.querySelector('button[type="submit"][form="returnOrderForm"]');
+                    const runLock = window.ddLockButton || ((_, fn) => fn());
 
-                        const data = await response.json();
-                        if (!response.ok || !data.success) {
-                            if (data.errors) {
-                                displayFormErrors(returnOrderForm, data.errors);
-                            }
-                            Swal.fire('Error', data.message || 'Please correct the errors in the form.', 'error');
-                        } else {
-                            Swal.fire('Success', data.message || 'Return request submitted successfully', 'success')
-                                .then(() => {
-                                    fetchOrders(); // Refresh orders without reloading
-                                    bootstrap.Modal.getInstance(document.getElementById('returnOrderModal')).hide();
+                    await runLock(submitBtn, async () => {
+                        try {
+                            const response = await fetch(`/order/return/${returnOrderId}`, {
+                                method: 'POST',
+                                body: JSON.stringify(jsonData),
+                                headers: { 'Content-Type': 'application/json' },
+                            });
+
+                            const data = await response.json();
+                            if (!response.ok || !data.success) {
+                                if (data.errors) {
+                                    displayFormErrors(returnOrderForm, data.errors);
+                                }
+                                Swal.fire('Error', data.message || 'Please correct the errors in the form.', 'error');
+                            } else {
+                                bootstrap.Modal.getInstance(document.getElementById('returnOrderModal'))?.hide();
+                                fetchOrders();
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Success',
+                                    text: data.message || 'Return request submitted successfully',
+                                    timer: 900,
+                                    showConfirmButton: false
                                 });
+                            }
+                        } catch (error) {
+                            console.error('Return order error:', error);
+                            Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
                         }
-                    } catch (error) {
-                        console.error('Return order error:', error);
-                        Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
-                    }
+                    }, 'Submitting...');
                 });
             }
 
@@ -863,32 +1074,170 @@
                         }
                     });
 
-                    try {
-                        const response = await fetch(`/order/return-item/${currentOrderId}/${currentItemId}`, {
-                            method: 'POST',
-                            body: JSON.stringify(jsonData),
-                            headers: { 'Content-Type': 'application/json' },
-                        });
+                    const submitBtn = document.querySelector('button[type="submit"][form="returnItemForm"]');
+                    const runLock = window.ddLockButton || ((_, fn) => fn());
 
-                        const data = await response.json();
-                        if (!response.ok || !data.success) {
-                            if (data.errors) {
-                                displayFormErrors(returnItemForm, data.errors);
-                            }
-                            Swal.fire('Error', data.message || 'Please correct the errors in the form.', 'error');
-                        } else {
-                            Swal.fire('Success', data.message || 'Return request submitted successfully', 'success')
-                                .then(() => {
-                                    fetchOrders(); // Refresh orders without reloading
-                                    bootstrap.Modal.getInstance(document.getElementById('returnItemModal')).hide();
+                    await runLock(submitBtn, async () => {
+                        try {
+                            const response = await fetch(`/order/return-item/${currentOrderId}/${currentItemId}`, {
+                                method: 'POST',
+                                body: JSON.stringify(jsonData),
+                                headers: { 'Content-Type': 'application/json' },
+                            });
+
+                            const data = await response.json();
+                            if (!response.ok || !data.success) {
+                                if (data.errors) {
+                                    displayFormErrors(returnItemForm, data.errors);
+                                }
+                                Swal.fire('Error', data.message || 'Please correct the errors in the form.', 'error');
+                            } else {
+                                bootstrap.Modal.getInstance(document.getElementById('returnItemModal'))?.hide();
+                                fetchOrders();
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Success',
+                                    text: data.message || 'Return request submitted successfully',
+                                    timer: 900,
+                                    showConfirmButton: false
                                 });
+                            }
+                        } catch (error) {
+                            console.error('Return item error:', error);
+                            Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
                         }
-                    } catch (error) {
-                        console.error('Return item error:', error);
-                        Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
-                    }
+                    }, 'Submitting...');
                 });
             }
+        }
+
+        // Order-item Review Modal Logic (runs once)
+        const reviewOrderModal = document.getElementById('reviewOrderItemModal');
+        const reviewOrderForm = document.getElementById('reviewOrderItemForm');
+        const orderStars = document.querySelectorAll('.order-review-star');
+        const orderRatingInput = document.getElementById('orderReviewRatingInput');
+        const deleteOrderReviewBtn = document.getElementById('deleteOrderReviewBtn');
+        const saveOrderReviewBtn = document.getElementById('saveOrderReviewBtn');
+
+        function highlightOrderStars(val) {
+            orderStars.forEach(star => {
+                const r = parseInt(star.dataset.rating, 10);
+                star.classList.toggle('fas', r <= val);
+                star.classList.toggle('active', r <= val);
+                star.classList.toggle('far', r > val);
+            });
+        }
+
+        orderStars.forEach(star => {
+            star.addEventListener('click', function () {
+                const val = parseInt(this.dataset.rating, 10);
+                orderRatingInput.value = val;
+                highlightOrderStars(val);
+            });
+        });
+
+        if (reviewOrderModal) {
+            reviewOrderModal.addEventListener('show.bs.modal', (event) => {
+                const btn = event.relatedTarget;
+                if (!btn) return;
+                clearErrors(reviewOrderForm);
+
+                const existingId = btn.dataset.reviewId || '';
+                const productId = btn.dataset.productId || '';
+                const currentRating = parseInt(btn.dataset.rating || '5', 10);
+                document.getElementById('orderReviewOrderId').value = btn.dataset.orderMongoId || '';
+                document.getElementById('orderReviewProductId').value = productId;
+                document.getElementById('orderReviewExistingId').value = existingId;
+                document.getElementById('orderReviewProductName').textContent = btn.dataset.productName || '';
+                document.getElementById('orderReviewTitle').value = btn.dataset.title || '';
+                document.getElementById('orderReviewText').value = btn.dataset.feedback || '';
+                orderRatingInput.value = existingId ? currentRating : 5;
+                highlightOrderStars(parseInt(orderRatingInput.value, 10));
+
+                document.getElementById('reviewOrderItemModalLabel').textContent = existingId
+                    ? 'Edit Your Review'
+                    : 'Rate & Review Product';
+                saveOrderReviewBtn.textContent = existingId ? 'Save Changes' : 'Submit Review';
+                deleteOrderReviewBtn.classList.toggle('d-none', !existingId);
+            });
+        }
+
+        if (reviewOrderForm) {
+            reviewOrderForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                clearErrors(reviewOrderForm);
+
+                const existingId = document.getElementById('orderReviewExistingId').value;
+                const productId = document.getElementById('orderReviewProductId').value;
+                const payload = {
+                    orderId: document.getElementById('orderReviewOrderId').value,
+                    rating: Number(orderRatingInput.value),
+                    reviewTitle: document.getElementById('orderReviewTitle').value.trim(),
+                    reviewText: document.getElementById('orderReviewText').value.trim()
+                };
+
+                const runLock = window.ddLockButton || ((_, fn) => fn());
+                await runLock(saveOrderReviewBtn, async () => {
+                    try {
+                        const url = existingId ? `/product/editReview/${existingId}` : `/product/addReview/${productId}`;
+                        const method = existingId ? 'PATCH' : 'POST';
+                        const res = await fetch(url, {
+                            method,
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            displayFormErrors(reviewOrderForm, data.errors);
+                            Swal.fire('Error', data.message || 'Please check your review inputs.', 'error');
+                        } else {
+                            bootstrap.Modal.getInstance(reviewOrderModal).hide();
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Success',
+                                text: data.message || 'Review saved!',
+                                timer: 1300,
+                                showConfirmButton: false
+                            });
+                            fetchOrders();
+                        }
+                    } catch (err) {
+                        Swal.fire('Error', err.message || 'Could not save review.', 'error');
+                    }
+                }, existingId ? 'Saving...' : 'Submitting...');
+            });
+        }
+
+        if (deleteOrderReviewBtn) {
+            deleteOrderReviewBtn.addEventListener('click', async function () {
+                const existingId = document.getElementById('orderReviewExistingId').value;
+                if (!existingId) return;
+                const runLock = window.ddLockButton || ((_, fn) => fn());
+                await runLock(this, async () => {
+                    try {
+                        const res = await fetch(`/product/deleteReview/${existingId}`, {
+                            method: 'DELETE',
+                            headers: { 'Content-Type': 'application/json' }
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            Swal.fire('Error', data.message || 'Could not delete review.', 'error');
+                        } else {
+                            bootstrap.Modal.getInstance(reviewOrderModal).hide();
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Deleted',
+                                text: data.message || 'Review deleted.',
+                                timer: 1200,
+                                showConfirmButton: false
+                            });
+                            fetchOrders();
+                        }
+                    } catch (err) {
+                        Swal.fire('Error', err.message || 'Could not delete review.', 'error');
+                    }
+                }, 'Deleting...');
+            });
         }
 
         // Form error handling functions

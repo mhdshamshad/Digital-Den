@@ -1,50 +1,89 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Digital Den - Forgot Password</title>
+    <title>Forgot password — Digital Den</title>
+    <link rel="icon" type="image/svg+xml" href="/images/user/icons/favicon.svg">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('theme');
+                var theme = saved || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
+    </script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link rel="stylesheet" href="/style/user/forgot.css">
-     <!-- jQuery and SweetAlert -->
+    <link rel="stylesheet" href="/style/user/design-system.css">
+    <link rel="stylesheet" href="/style/user/signin.css">
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="/script/toastNotifications.js"></script>
+    <script src="/script/actionGuard.js"></script>
 </head>
 <body>
-    <div class="container p-5">
-        <div class="main-container">
-            <div class="row">
-                <!-- Left Side - Image -->     
-                <div class="col-md-6 d-none d-md-block bg-dark">
-                    <img src="/images/user/icons/logo.png" alt="Forgot Password Banner" class="right-image">
-                </div>
-                <!-- Right Side - Forgot Password Form -->
-                <div class="col-md-6">
-                    <div class="login-container d-flex align-items-center justify-content-center">
-                        <div class="login-form-wrapper" style="width: 100%; max-width: 400px;">
-                            <h1 class="welcome-text">Reset Password</h1>
-                            <p class="subtitle">Enter your email and we'll send you instructions to reset your password</p> 
-                            <form action="/forgot-password" method="post" id="resetForm">
-                                <div class="mb-3">
-                                    <label for="email" class="form-label">Email</label>
-                                    <input type="email" class="form-control" id="email" placeholder="Enter your email" name="email">
-                                </div>
-                                
-                                <button type="submit" class="btn btn-reset">Send Reset OTP</button>
-                                
-                                <p class="back-to-login">
-                                    Remember your password? <a href="/signin" class="login-link">Sign in</a>
-                                </p>
-                            </form>
-                        </div>
-                    </div>
+    <main class="dd-auth-shell">
+        <!-- Left Visual Hero Panel -->
+        <aside class="dd-auth-media" aria-hidden="true">
+            <img src="/images/user/editorial/hero.jpg" alt="" class="dd-auth-hero-img">
+            <div class="dd-auth-scrim"></div>
+            <div class="dd-auth-media-inner">
+                <a href="/" class="dd-auth-brand">
+                    <img src="/images/user/icons/favicon.svg" alt="" class="dd-brand-mark" width="34" height="34">
+                    <span>Digital Den</span>
+                </a>
+                <div class="dd-auth-quote">
+                    <p class="dd-eyebrow dd-auth-quote-eyebrow">Account recovery</p>
+                    <p class="dd-auth-quote-text">
+                        Get back into your workspace setup in a few quick steps.
+                    </p>
                 </div>
             </div>
-        </div>
-    </div>
+        </aside>
+
+        <!-- Right Form Panel -->
+        <section class="dd-auth-panel" aria-label="Reset password">
+            <div class="dd-auth-card">
+                <div class="dd-auth-mobile-top d-md-none">
+                    <a href="/" class="dd-auth-mobile-brand">
+                        <img src="/images/user/icons/favicon.svg" alt="" class="dd-brand-mark" width="28" height="28">
+                        <span>Digital Den</span>
+                    </a>
+                </div>
+
+                <p class="dd-eyebrow dd-muted mb-2">Digital Den</p>
+                <h1 class="dd-auth-title">Forgot password?</h1>
+                <p class="dd-auth-subtitle">Enter your registered email and we'll send you a verification OTP.</p>
+
+                <form action="/forgot-password" method="post" id="resetForm" class="dd-auth-form" novalidate>
+                    <div class="dd-field-group">
+                        <label for="email" class="dd-field-label">Email</label>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            autocomplete="email"
+                            placeholder="you@example.com"
+                            class="dd-field-input"
+                        >
+                    </div>
+
+                    <button type="submit" id="forgotSubmitBtn" class="dd-btn dd-btn-primary w-100 dd-auth-submit">
+                        Send Reset OTP
+                    </button>
+                </form>
+
+                <p class="dd-auth-footer">
+                    Remember your password?
+                    <a href="/signin" class="dd-auth-link">Sign in</a>
+                </p>
+            </div>
+        </section>
+    </main>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="/script/user/forgot.js" ></script>
+    <script src="/script/user/forgot.js"></script>
 </body>
 </html>

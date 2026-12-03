@@ -1,176 +1,155 @@
- <!-- Footer Section -->
-<div class="foooter-sec">
-    <footer class="site-footer">
-        <!-- Back to top button -->
-        <div class="back-to-top">
-            <i class="fas fa-chevron-up"></i>
-        </div>
-    
-        <div class="container">
-            <div class="row">
-                <!-- Logo and Social Links -->
-                <div class="col-lg-3 col-md-12 mb-4 mb-lg-0 footer-section company-info">
-                    <div>
-                        <div class="footer-logo">DIGITAL DEN</div>
-                        <div class="social-links">
-                            <a href="#"><i class="fab fa-facebook-f"></i></a>
-                            <a href="#"><i class="fab fa-instagram"></i></a>
-                            <a href="#"><i class="fab fa-twitter"></i></a>
-                            <a href="#"><i class="fab fa-pinterest"></i></a>
-                        </div>
-                    </div>
-                    <div class="footer-description">
-                        Empower your digital life with the latest tech at your fingertips!
-                    </div>
-                </div>
-    
-                <!-- Quick Links -->
-                <div class="col-lg-3 col-md-12 footer-section">
-                    <h3 class="footer-title" data-bs-toggle="collapse" data-bs-target="#quickLinks">
-                        Quick Links
-                        <i class="fas fa-chevron-down toggle-icon"></i>
-                    </h3>
-                    <div id="quickLinks" class="footer-content collapse">
-                        <ul class="footer-links">
-                            <li><a href="#">All Products</a></li>
-                            <li><a href="#">Payment Method</a></li>
-                            <li><a href="#">Privacy Policy</a></li>
-                            <li><a href="#">Faq & Support</a></li>
-                            <li><a href="#">Blog Post</a></li>
-                        </ul>
-                    </div>
-                </div>
-    
-                <!-- Account Info -->
-                <div class="col-lg-3 col-md-12 footer-section">
-                    <h3 class="footer-title" data-bs-toggle="collapse" data-bs-target="#accountInfo">
-                        Account Info
-                        <i class="fas fa-chevron-down toggle-icon"></i>
-                    </h3>
-                    <div id="accountInfo" class="footer-content collapse">
-                        <ul class="footer-links">
-                            <li><a href="/signin">Sign In</a></li>
-                            <li><a href="/address">Shipping Address</a></li>
-                            <li><a href="/wishlist">Wishlist</a></li>
-                            <li><a href="/order">Order History</a></li>
-                            <li><a href="/profile">My Account</a></li>
-                        </ul>
-                    </div>
-                </div>
-    
-                <!-- Contact Us -->
-                <div class="col-lg-3 col-md-12 footer-section">
-                    <h3 class="footer-title" data-bs-toggle="collapse" data-bs-target="#contactInfo">
-                        Contact Us
-                        <i class="fas fa-chevron-down toggle-icon"></i>
-                    </h3>
-                    <div id="contactInfo" class="footer-content collapse">
-                        <div class="footer-contact">
-                            <p><strong>Address:</strong> Your Address, 1234, Country</p>
-                            <p><strong>Email:</strong> test@example.com</p>
-                            <p><strong>Phone:</strong> +123456789</p>
-                            <p><strong>Payment Method</strong></p>
-                            <div class="payment-methods">
-                                <img src="/api/placeholder/40/20" alt="PayPal">
-                                <img src="/api/placeholder/40/20" alt="Mastercard">
-                                <img src="/api/placeholder/40/20" alt="Visa">
-                            </div>
-                        </div>
-                    </div>
+    <!-- Footer Section -->
+    <footer class="dd-footer">
+        <button type="button" class="back-to-top dd-back-to-top" aria-label="Back to top" title="Back to top">
+            <i class="fas fa-chevron-up" aria-hidden="true"></i>
+        </button>
+
+        <div class="dd-container-full dd-footer-grid">
+            <div class="dd-footer-brand">
+                <a href="/" class="dd-footer-wordmark">
+                    <img src="/images/user/icons/favicon.svg" alt="" class="dd-brand-mark" width="32" height="32">
+                    <span>Digital Den</span>
+                </a>
+                <p class="dd-footer-desc">
+                    Laptops and accessories for focused work, creative projects, and
+                    time off. Explore the specifications and find a setup that fits.
+                </p>
+                <div class="dd-footer-socials">
+                    <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f" aria-hidden="true"></i></a>
+                    <a href="#" aria-label="Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+                    <a href="#" aria-label="Twitter"><i class="fab fa-twitter" aria-hidden="true"></i></a>
                 </div>
             </div>
-    
-            <!-- Footer Bottom -->
-            <div class="footer-bottom">
-                <div class="row">
-                    <div class="col-md-6">
-                        Copyright © 2021 Digital Den Inc. All rights reserved.
-                    </div>
-                    <div class="col-md-6 footer-bottom-links">
-                        <a href="#">Privacy Policy</a>
-                        <a href="#">Terms of Condition</a>
-                        <a href="#">Sales and Refunds</a>
-                    </div>
-                </div>
+
+            <div>
+                <h2 class="dd-eyebrow dd-footer-heading">Shop All</h2>
+                <ul class="dd-footer-list">
+                    <li><a href="/products">Shop All</a></li>
+                    <% const footerCats = Array.isArray(locals.navCategories) ? locals.navCategories.slice(0,4) : []; %>
+                    <% footerCats.forEach(cat => { %>
+                        <li><a href="/products?category=<%= encodeURIComponent(cat.name) %>"><%= cat.name %></a></li>
+                    <% }) %>
+                </ul>
+            </div>
+
+            <div>
+                <h2 class="dd-eyebrow dd-footer-heading">Account</h2>
+                <ul class="dd-footer-list">
+                    <li><a href="/profile">My account</a></li>
+                    <li><a href="/orders">Orders</a></li>
+                    <li><a href="/wishlist">Wishlist</a></li>
+                    <li><a href="/wallet">Wallet</a></li>
+                    <li><a href="/cart">Shopping bag</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h2 class="dd-eyebrow dd-footer-heading">Support</h2>
+                <ul class="dd-footer-list">
+                    <li><a href="/aboutUs">About Digital Den</a></li>
+                    <li><a href="/contactUs">Contact us</a></li>
+                    <li><a href="mailto:support@digitalden.com" class="text-decoration-underline">support@digitalden.com</a></li>
+                </ul>
+                <p class="dd-footer-note">
+                    Focused hardware catalog with transparent pricing, verified reviews, and fast order tracking.
+                </p>
+            </div>
+        </div>
+
+        <div class="dd-container-full dd-footer-bottom">
+            <span>© <%= new Date().getFullYear() %> Digital Den. All rights reserved.</span>
+            <div class="dd-footer-legal">
+                <a href="/aboutUs">About</a>
+                <a href="/contactUs">Support</a>
+                <a href="/products">Catalog</a>
             </div>
         </div>
     </footer>
-</div>    
-    
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        function scrollCategories(direction) {
-            const wrapper = document.getElementById('categoriesWrapper');
-            const scrollAmount = 150 * direction;
-    
-            wrapper.scrollBy({
-                left: scrollAmount,
-                behavior: 'smooth' // Smooth scrolling effect
-            });
-    
-            setTimeout(updateButtons, 300); // Delay to update button state after scroll
-        }
-    
-        function updateButtons() {
-            const wrapper = document.getElementById('categoriesWrapper');
-            const prevBtn = document.getElementById('prevBtn');
-            const nextBtn = document.getElementById('nextBtn');
-    
-            if (wrapper.scrollLeft <= 0) {
-                prevBtn.classList.remove("active");
-                prevBtn.classList.add("disabled");
-            } else {
-                prevBtn.classList.remove("disabled");
-                prevBtn.classList.add("active");
+        (function () {
+            // Sticky header shadow on scroll
+            const header = document.getElementById('siteHeader');
+            if (header) {
+                const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 24);
+                onScroll();
+                window.addEventListener('scroll', onScroll, { passive: true });
             }
-    
-            if (wrapper.scrollLeft + wrapper.clientWidth >= wrapper.scrollWidth) {
-                nextBtn.classList.remove("active");
-                nextBtn.classList.add("disabled");
-            } else {
-                nextBtn.classList.remove("disabled");
-                nextBtn.classList.add("active");
+
+            // Close desktop categories dropdown on outside click or Escape
+            const catDropdown = document.getElementById('headerCategoriesDropdown');
+            if (catDropdown) {
+                document.addEventListener('click', (e) => {
+                    if (catDropdown.open && !catDropdown.contains(e.target)) {
+                        catDropdown.open = false;
+                    }
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && catDropdown.open) {
+                        catDropdown.open = false;
+                    }
+                });
             }
-        }
-    
-        // Ensure correct button state on page load
-        window.onload = updateButtons;
-    </script>
-    
-    <script>
-        // Theme toggling functionality
-        const themeToggle = document.getElementById('theme-toggle');
-        const modeIcon = document.getElementById('mode-icon');
-        
-        // Check for saved theme preference or use default
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        document.documentElement.setAttribute('data-theme', savedTheme);
-        themeToggle.checked = savedTheme === 'dark';
-        modeIcon.className = savedTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
-        
-        // Theme switch event listener
-        themeToggle.addEventListener('change', function() {
-            if(this.checked) {
-                document.documentElement.setAttribute('data-theme', 'dark');
-                localStorage.setItem('theme', 'dark');
-                modeIcon.className = 'fas fa-moon';
-            } else {
-                document.documentElement.setAttribute('data-theme', 'light');
-                localStorage.setItem('theme', 'light');
-                modeIcon.className = 'fas fa-sun';
+
+            // Mobile menu drawer toggle
+            const mobileToggle = document.getElementById('mobileNavToggle');
+            const mobileNav = document.getElementById('mobile-navigation');
+            if (mobileToggle && mobileNav) {
+                mobileToggle.addEventListener('click', () => {
+                    const isOpen = mobileNav.hasAttribute('hidden');
+                    if (isOpen) {
+                        mobileNav.removeAttribute('hidden');
+                        mobileToggle.setAttribute('aria-expanded', 'true');
+                        mobileToggle.setAttribute('aria-label', 'Close menu');
+                        mobileToggle.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i>';
+                    } else {
+                        mobileNav.setAttribute('hidden', '');
+                        mobileToggle.setAttribute('aria-expanded', 'false');
+                        mobileToggle.setAttribute('aria-label', 'Open menu');
+                        mobileToggle.innerHTML = '<i class="fas fa-bars" aria-hidden="true"></i>';
+                    }
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && !mobileNav.hasAttribute('hidden')) {
+                        mobileNav.setAttribute('hidden', '');
+                        mobileToggle.setAttribute('aria-expanded', 'false');
+                        mobileToggle.setAttribute('aria-label', 'Open menu');
+                        mobileToggle.innerHTML = '<i class="fas fa-bars" aria-hidden="true"></i>';
+                    }
+                });
             }
-        });
-        
-        // Smooth scrolling back to top
-        const backToTopButton = document.querySelector(".back-to-top");
-    
-        backToTopButton.addEventListener("click", function (e) {
-            e.preventDefault();
-            window.scrollTo({
-                top: 0,
-                behavior: "smooth"
-            });
-        });
+
+            // Theme toggle functionality
+            const themeToggle = document.getElementById('theme-toggle');
+            const modeIcon = document.getElementById('mode-icon');
+            const savedTheme = localStorage.getItem('theme') || document.documentElement.getAttribute('data-theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            if (themeToggle) {
+                themeToggle.checked = savedTheme === 'dark';
+                themeToggle.addEventListener('change', function () {
+                    const nextTheme = this.checked ? 'dark' : 'light';
+                    document.documentElement.setAttribute('data-theme', nextTheme);
+                    localStorage.setItem('theme', nextTheme);
+                    if (modeIcon) {
+                        modeIcon.className = nextTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+                    }
+                });
+            }
+            if (modeIcon) {
+                modeIcon.className = savedTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+            }
+
+            // Smooth back-to-top button
+            const backToTopButton = document.querySelector('.back-to-top');
+            if (backToTopButton) {
+                backToTopButton.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            }
+        })();
 
         function showSwal(type, title, text, timer = 1500) {
             return Swal.fire({
@@ -182,7 +161,6 @@
                 timerProgressBar: true
             });
         }
-        
     </script>
 </body>
 </html>

@@ -1,54 +1,43 @@
-:root {
-    --bg-color: #ffffff;
-    --text-color: #333333;
-    --header-bg: #ffffff;
-    --card-bg: #ffffff;
-    --border-color: #dee2e6;
-    --accent-color: #007bff;
+.dd-order-failure-page {
+    --bg-color: hsl(var(--dd-bg, 210 20% 98%));
+    --text-color: hsl(var(--dd-fg, 222 15% 12%));
+    --card-bg: hsl(var(--dd-card, 0 0% 100%));
+    --border-color: hsl(var(--dd-border, 210 12% 89%));
+    --accent-color: #2563eb;
     --error-color: #dc3545;
-    --shadow-color: rgba(0,0,0,0.1);
-    --muted-text: #6c757d;
-    --input-bg: #ffffff;
-    --input-text: #333333;
-    --input-placeholder: #6c757d;
-    --success-color: #28a745;
-    --hover-bg: rgba(0,0,0,0.03);
+    --shadow-color: rgba(15, 23, 42, 0.08);
+    --muted-text: hsl(var(--dd-muted-fg, 222 8% 45%));
+    --input-bg: hsl(var(--dd-card, 0 0% 100%));
+    --input-text: hsl(var(--dd-fg, 222 15% 12%));
+    --input-placeholder: hsl(var(--dd-muted-fg, 222 8% 45%));
+    --success-color: #16a34a;
+    --hover-bg: rgba(15, 23, 42, 0.03);
 }
 
-[data-theme="dark"] {
-    --bg-color: #121212;
-    --text-color: #e0e0e0;
-    --header-bg: #1e1e1e;
-    --card-bg: #2a2a2a;
-    --border-color: #3a3a3a;
-    --accent-color: #4BB6E8;
-    --error-color: #f27474;
-    --shadow-color: rgba(0,0,0,0.3);
-    --muted-text: #a7a3a3;
-    --input-bg: #3a3a3a;
-    --input-text: #e0e0e0;
-    --input-placeholder: #a7a3a3;
-    --success-color: #2ecc71;
-    --hover-bg: rgba(255,255,255,0.05);
+[data-theme="dark"] .dd-order-failure-page {
+    --accent-color: #60a5fa;
+    --error-color: #f87171;
+    --shadow-color: rgba(0, 0, 0, 0.35);
+    --success-color: #22c55e;
+    --hover-bg: rgba(255, 255, 255, 0.05);
 }
 
-body {
-    background-color: var(--bg-color);
+/* Scoped typography inside order failure page so header & footer colors stay untouched */
+.dd-order-failure-page p,
+.dd-order-failure-page span,
+.dd-order-failure-page h1,
+.dd-order-failure-page h2,
+.dd-order-failure-page h3,
+.dd-order-failure-page h4,
+.dd-order-failure-page h5,
+.dd-order-failure-page h6,
+.dd-order-failure-page small {
     color: var(--text-color);
-    transition: all 0.3s ease;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-}
-
-/* Text elements - explicitly set text color for all */
-p, span, h1, h2, h3, h4, h5, h6, div, small {
-    color: var(--text-color);
-    transition: color 0.3s ease;
 }
 
 /* Muted text elements */
-.text-muted, p.text-muted, span.text-muted, div.text-muted, small.text-muted {
+.dd-order-failure-page .text-muted {
     color: var(--muted-text) !important;
-    transition: color 0.3s ease;
 }
 
 .failure-container {

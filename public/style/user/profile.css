@@ -209,13 +209,27 @@ body.modal-open {
 }
 
 .btn-outline-primary {
-    color: var(--primary-color);
-    border-color: var(--primary-color);
+    color: hsl(var(--dd-primary));
+    border-color: hsl(var(--dd-primary));
+    background-color: transparent;
+    border-radius: 0;
+    padding: 0.65rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
 }
 
-.btn-outline-primary:hover {
-    background-color: var(--primary-color);
-    color: white;
+.btn-outline-primary:hover,
+.btn-outline-primary:focus-visible {
+    background-color: hsl(var(--dd-primary));
+    border-color: hsl(var(--dd-primary));
+    color: hsl(var(--dd-primary-fg));
+}
+
+.btn-outline-primary.disabled,
+.btn-outline-primary:disabled {
+    color: hsl(var(--dd-muted-fg));
+    border-color: hsl(var(--dd-border));
+    opacity: 0.6;
 }
 
 [data-theme="dark"] .referral-stats {

@@ -48,23 +48,19 @@ if (referralCode) {
 }
 document.addEventListener("DOMContentLoaded", ()=> {
     const form = document.getElementById("signupForm");
+    const submitBtn = document.getElementById("signupBtn") || form?.querySelector('button[type="submit"]');
 
-    form.addEventListener("submit" ,(event)=> {
+    form.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-         // Get values at submission time
         const username = document.getElementById("username").value.trim();
         const email = document.getElementById("email").value.trim();
         const password = document.getElementById("password").value.trim();
         const cpassword = document.getElementById("confirmPassword").value;
         const errorContainer = document.querySelector('.error-container');
-        errorContainer.innerHTML = '';
+        if (errorContainer) errorContainer.innerHTML = '';
 
-
-
-        try {
-
-            if(!username || !password || !email ||!cpassword){
+        if (!username || !password || !email || !cpassword) {
             showError("All fields are required !");
             return false;
         }
@@ -79,62 +75,62 @@ document.addEventListener("DOMContentLoaded", ()=> {
             email,
             password,
             referralCode
-        }
+        };
 
-        Swal.fire({
-            title: 'Processing...',
-            text: 'Please wait until otp is send',
-            allowOutsideClick: false,
-            didOpen: () => {
-                Swal.showLoading();
-            }
-        });
-
-        $.ajax({
-            url:"/signup",
-            type:"POST",
-            data:JSON.stringify(formData),
-            contentType:"application/json",
-            dataType:"json",
-            success:function (response){
-                if(response.success) {
-                    Swal.fire({
-                        icon:'success',
-                        title:"success!",
-                        text:response.message || "Signup successful",
-                        timer:1000,
-                        showConfirmButton:false
-                    }).then(()=>{
-                        history.replaceState(null,"",response.redirectUrl);
-                        window.location.replace(response.redirectUrl);
-                    });
-                }else {
-                    Swal.fire({
-                        icon:"error",
-                        title:"Signup Failed",
-                        text:response.message
-                    });
+        const runLock = window.ddLockButton || ((_, fn) => fn());
+        await runLock(submitBtn, () => new Promise((resolve) => {
+            Swal.fire({
+                title: 'Processing...',
+                text: 'Please wait until otp is send',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
                 }
-            },
-            error:(xhr) =>{
-                console.log("Error:",xhr);
-                let errorMessage = "Something went wrong";
+            });
 
-                if(xhr.responseJSON && xhr.responseJSON.message){
-                    errorMessage = xhr.responseJSON.message;
+            $.ajax({
+                url: "/signup",
+                type: "POST",
+                data: JSON.stringify(formData),
+                contentType: "application/json",
+                dataType: "json",
+                success: function (response) {
+                    if (response.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: "success!",
+                            text: response.message || "Signup successful",
+                            timer: 1000,
+                            showConfirmButton: false
+                        }).then(() => {
+                            history.replaceState(null, "", response.redirectUrl);
+                            window.location.replace(response.redirectUrl);
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Signup Failed",
+                            text: response.message
+                        });
+                    }
+                    resolve();
+                },
+                error: (xhr) => {
+                    console.log("Error:", xhr);
+                    let errorMessage = "Something went wrong";
+
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errorMessage = xhr.responseJSON.message;
+                    }
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Signup Failed',
+                        text: errorMessage
+                    });
+                    resolve();
                 }
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Signup Failed',
-                    text: errorMessage
-                });
-            }
-        })
-            
-        } catch (error) {
-            showError("An error occurred. Please try again.");
-        }
-
+            });
+        }), 'Creating...');
     });
 })
 

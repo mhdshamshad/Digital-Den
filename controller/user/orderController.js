@@ -4,6 +4,7 @@ const ReturnRequest = require("../../model/returnRequestModel");
 const Wallet = require("../../model/walletSchema");
 const Coupon = require("../../model/couponSchema");
 const Product = require("../../model/productSchema");
+const Review = require("../../model/reviewSchema");
 const {validateCancelOrder } = require("../../utils/validation");
 const  { generateCustomId }= require("../../utils/helper"); 
 
@@ -85,26 +86,56 @@ const getOrders = async (req, res , next) => {
                 sortCriteria = { invoiceDate: -1 }; 
         }
 
-        // Fetch orders
-        const orders = await Order.find(query)
-            .populate("orderedItems.product")
-            .sort(sortCriteria)
-            .skip(skip)
-            .limit(limit);
+        // Fetch paginated orders and summary first, then match reviews only for items on this page
+        const [orders, allOrders] = await Promise.all([
+            Order.find(query)
+                .populate("orderedItems.product")
+                .sort(sortCriteria)
+                .skip(skip)
+                .limit(limit)
+                .lean(),
+            Order.find({ userId: userData._id }).select("status finalAmount").lean(),
+        ]);
 
-        // Calculate summary
-        const allOrders = await Order.find({ userId: userData._id });
+        const pageProductIds = [...new Set(
+            orders.flatMap(order =>
+                (order.orderedItems || [])
+                    .map(item => item.product?._id)
+                    .filter(Boolean)
+                    .map(String)
+            )
+        )];
+
+        const userReviews = pageProductIds.length > 0
+            ? await Review.find({ userId: userData._id, productId: { $in: pageProductIds } })
+                .select("_id productId orderId rating title feedback verifiedPurchase createdAt")
+                .lean()
+            : [];
+
         const summary = {
             totalOrders: allOrders.length,
-            activeOrders: allOrders.filter(order => ['Pending', 'Processing', 'Shipped',"Out for Delivery"].includes(order.status)).length,
-            totalSpend: allOrders.reduce((sum, order) => sum + order.finalAmount, 0),
+            activeOrders: allOrders.filter(order => ['Pending', 'Processing', 'Shipped', "Out for Delivery"].includes(order.status)).length,
+            totalSpend: Number(allOrders.reduce((sum, order) => sum + Number(order.finalAmount || 0), 0).toFixed(2)),
         };
 
-        
+        const reviewsByProduct = {};
+        const reviewsByOrderItem = {};
+        userReviews.forEach(rev => {
+            if (rev.productId) {
+                const pid = String(rev.productId);
+                reviewsByProduct[pid] = rev;
+                if (rev.orderId) {
+                    reviewsByOrderItem[`${String(rev.orderId)}:${pid}`] = rev;
+                }
+            }
+        });
+
         if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest') {
             return res.json({
                 success: true,
                 orders,
+                reviewsByProduct,
+                reviewsByOrderItem,
                 summary,
                 pagination: {
                     currentPage: page,
@@ -120,6 +151,8 @@ const getOrders = async (req, res , next) => {
         res.render('orders', {
             user,
             orders,
+            reviewsByProduct,
+            reviewsByOrderItem,
             summary,
             pagination: {
                 currentPage: page,

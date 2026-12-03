@@ -18,6 +18,14 @@ const brandSchema = new Schema({
         min: 0,
         max: 100
     },
+    image: {
+        type: String,
+        default: ""
+    },
+    imagePublicId: {
+        type: String,
+        default: ""
+    },
     isDeleted:{
         type:Boolean,
         default:false

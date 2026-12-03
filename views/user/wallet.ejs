@@ -196,6 +196,8 @@
         margin-bottom: 1.5rem;
         display: flex;
         align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
     }
 
     .add-money-form h5 i {
@@ -253,8 +255,11 @@
     }
 
     .razorpay-logo {
-        height: 32px;
-        margin-right: 12px;
+        height: 20px;
+        width: auto;
+        margin-left: 2px;
+        object-fit: contain;
+        vertical-align: middle;
     }
 
     /* Transaction Section */
@@ -749,12 +754,10 @@
 <div class="container-fluid profile-container">
     <div class="row g-4">
         <!-- Sidebar -->
-        <div class="col-12 col-lg-3">
-            <%- include('../partial/user/sidebar.ejs') %>
-        </div>
+        <%- include('../partial/user/sidebar.ejs') %>
 
         <!-- Main Content -->
-        <div class="col-12 col-lg-9">
+        <div class="col-12 col-md-9">
             <div class="content-area">
                 <h4 class="section-title">
                     <i class="bi bi-wallet2"></i> Wallet Dashboard
@@ -1142,7 +1145,7 @@
                     key: data.key_id,
                     amount: data.order.amount * 100, 
                     currency: "INR",
-                    name: "Digitan Den",
+                    name: "Digital Den",
                     description: "Wallet Recharge",
                     order_id: data.order.id,
                     handler: async function (response) {
@@ -1174,13 +1177,13 @@
                             const verifyData = await verifyResponse.json();
 
                             if (verifyData.success) {
+                                fetchWallet();
                                 Swal.fire({
                                     icon: 'success',
                                     title: 'Payment Successful',
                                     text: `₹${data.order.amount} has been added to your wallet`,
-                                    confirmButtonColor: '#6366f1'
-                                }).then(() => {
-                                    fetchWallet();
+                                    timer: 1000,
+                                    showConfirmButton: false
                                 });
                             } else {
                                 Swal.fire({

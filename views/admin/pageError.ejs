@@ -1,4 +1,4 @@
- <%-include("../../views/partials/admin/header")%>
+<%- include("../partial/admin/header") %>
      <style>
         .main-section{
             font-family: 'Arial', sans-serif;
@@ -56,14 +56,14 @@
     <div class="main-section">
         <div class="error-container">
             <div class="error-icon">⚠️</div>
-            <h1>Oops! <%= statusCode || 404 %></h1>
-            <p><%= errorMessage || "We're sorry, but we encountered an error while processing your request. Please try again later or contact support if the problem persists." %> </p>
+            <h1>Oops! <%= (typeof statusCode !== 'undefined' && statusCode) ? statusCode : 404 %></h1>
+            <p><%= (typeof errorMessage !== 'undefined' && errorMessage) ? errorMessage : "We're sorry, but we encountered an error while processing your request. Please try again later or contact support if the problem persists." %></p>
             <a href="/admin" class="home-button">Return to Home Page</a>
         </div> 
     </div>
 
   
-<%-include("../../views/partials/admin/footer")%> 
+<%- include("../partial/admin/footer") %>
 
 
 

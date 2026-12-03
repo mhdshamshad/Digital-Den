@@ -29,15 +29,15 @@ router.patch("/users/toggle/:id",customerController.toggleUserStatus);
 
 //category-routes 
 router.get('/categories', categoryController.categoryInfo);
-router.post('/categories/add', categoryController.addCategory);
-router.patch('/categories/edit/:id', categoryController.editCategory);
+router.post('/categories/add', upload.uploadCategoryImage, categoryController.addCategory);
+router.patch('/categories/edit/:id', upload.uploadCategoryImage, categoryController.editCategory);
 router.patch('/categories/toggle/:id', categoryController.toggleCategoryStatus);
 router.patch('/categories/delete/:id', categoryController.deleteCategory);
 
 //brand-routes 
 router.get('/brands', brandController.brandInfo);
-router.post('/brands/add', brandController.addBrand);
-router.patch('/brands/edit/:id', brandController.editBrand);
+router.post('/brands/add', upload.uploadBrandImage, brandController.addBrand);
+router.patch('/brands/edit/:id', upload.uploadBrandImage, brandController.editBrand);
 router.patch('/brands/toggle/:id', brandController.toggleBrandStatus);
 router.patch('/brands/delete/:id', brandController.deleteBrand);
 

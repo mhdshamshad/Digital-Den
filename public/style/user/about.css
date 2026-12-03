@@ -1,0 +1,313 @@
+/* About Digital Den editorial styling matching Lovable About.tsx */
+
+.dd-about-hero {
+    position: relative;
+    isolation: isolate;
+    min-height: 440px;
+    height: 60vh;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    background-color: hsl(222 15% 12%);
+    color: #ffffff;
+}
+
+.dd-about-hero-bg {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dd-about-hero-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(0deg, rgba(22, 26, 33, 0.92) 0%, rgba(22, 26, 33, 0.62) 55%, rgba(22, 26, 33, 0.28) 100%);
+}
+
+.dd-about-hero-inner {
+    padding-top: 4rem;
+    padding-bottom: 3.5rem;
+}
+
+@media (min-width: 768px) {
+    .dd-about-hero-inner {
+        padding-bottom: 4.5rem;
+    }
+}
+
+.dd-about-hero-eyebrow {
+    color: hsl(var(--dd-accent));
+    margin-bottom: 1rem;
+}
+
+.dd-about-hero-title {
+    max-width: 48rem;
+    font-size: clamp(2.35rem, 5.5vw, 4.25rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+    margin: 0;
+}
+
+/* Intro split */
+.dd-about-intro-grid {
+    display: grid;
+    gap: 2.5rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+    .dd-about-intro-grid {
+        grid-template-columns: 5fr 7fr;
+        gap: 4rem;
+    }
+}
+
+.dd-about-subhead {
+    font-size: clamp(1.75rem, 3vw, 2.35rem);
+    line-height: 1.15;
+    margin: 0.9rem 0 0;
+}
+
+.dd-about-prose {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    line-height: 1.7;
+    color: hsl(var(--dd-muted-fg));
+}
+
+.dd-about-prose p {
+    margin: 0;
+}
+
+/* Live Stats Band */
+.dd-stats-grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(2, 1fr);
+    margin-top: 3.5rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid hsl(var(--dd-border));
+}
+
+@media (min-width: 768px) {
+    .dd-stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.dd-stat-val {
+    font-family: var(--dd-font-display);
+    font-size: 2.25rem;
+    font-weight: 500;
+    line-height: 1.1;
+    color: hsl(var(--dd-fg));
+}
+
+.dd-stat-lbl {
+    margin-top: 0.45rem;
+    font-size: 0.85rem;
+    color: hsl(var(--dd-muted-fg));
+}
+
+/* Principles 01-03 */
+.dd-principles-band {
+    border-top: 1px solid hsl(var(--dd-border));
+    border-bottom: 1px solid hsl(var(--dd-border));
+}
+
+.dd-principles-grid {
+    display: grid;
+    gap: 2.5rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+    .dd-principles-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 3rem;
+    }
+}
+
+.dd-principle-num {
+    display: block;
+    font-family: var(--dd-font-display);
+    font-size: 2.35rem;
+    line-height: 1;
+    color: hsl(var(--dd-accent) / 0.8);
+    margin-bottom: 1rem;
+}
+
+.dd-principle-title {
+    font-size: 1.25rem;
+    margin: 0 0 0.75rem;
+}
+
+.dd-principle-body {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: hsl(var(--dd-muted-fg));
+}
+
+/* Categories grid on About */
+.dd-about-cat-grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 576px) {
+    .dd-about-cat-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .dd-about-cat-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.dd-collection-card {
+    border: 1px solid hsl(var(--dd-border));
+    background-color: hsl(var(--dd-card));
+    transition: border-color 0.2s ease;
+}
+
+.dd-collection-card:hover {
+    border-color: hsl(var(--dd-fg) / 0.35);
+}
+
+.dd-collection-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    height: 100%;
+}
+
+.dd-collection-media {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background-color: hsl(var(--dd-muted));
+}
+
+.dd-collection-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+}
+
+.dd-collection-card:hover .dd-collection-media img {
+    transform: scale(1.03);
+}
+
+.dd-collection-body {
+    padding: 1.25rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.dd-collection-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.dd-collection-head h3 {
+    font-size: 1.2rem;
+    margin: 0;
+}
+
+.dd-collection-head i {
+    font-size: 0.85rem;
+    color: hsl(var(--dd-muted-fg));
+    transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.dd-collection-card:hover .dd-collection-head i {
+    transform: translate(2px, -2px);
+    color: hsl(var(--dd-accent));
+}
+
+.dd-collection-desc {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: hsl(var(--dd-muted-fg));
+}
+
+/* Promises */
+.dd-promises-grid {
+    display: grid;
+    gap: 2.5rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+    .dd-promises-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.dd-promise-title {
+    font-size: 1.15rem;
+    margin: 0 0 0.65rem;
+}
+
+.dd-promise-body {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: hsl(var(--dd-muted-fg));
+}
+
+.dd-about-note {
+    margin-top: 3.5rem;
+    padding: 1.75rem;
+    border: 1px solid hsl(var(--dd-border));
+    background-color: hsl(var(--dd-card));
+}
+
+/* Closing Banner */
+.dd-about-closing {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background-color: hsl(222 15% 12%);
+    color: #ffffff;
+    text-align: center;
+    padding: 6rem 1.5rem;
+}
+
+.dd-about-closing-bg {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dd-about-closing-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgba(22, 26, 33, 0.84);
+}
+
+.dd-about-closing-title {
+    max-width: 42rem;
+    margin: 0 auto 2rem;
+    font-size: clamp(2rem, 4.5vw, 3.25rem);
+    line-height: 1.1;
+    color: #ffffff;
+}
