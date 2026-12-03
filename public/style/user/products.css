@@ -248,3 +248,55 @@
     padding: 3.5rem 2rem;
     text-align: center;
 }
+
+/* Catalog Pagination */
+.dd-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid hsl(var(--dd-border));
+}
+
+.dd-page-btn {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--dd-font-body);
+    font-size: 0.875rem;
+    font-weight: 500;
+    background-color: hsl(var(--dd-card));
+    color: hsl(var(--dd-fg));
+    border: 1px solid hsl(var(--dd-border));
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.dd-page-btn:hover:not(:disabled):not(.is-active) {
+    background-color: hsl(var(--dd-secondary));
+    border-color: hsl(var(--dd-fg) / 0.35);
+}
+
+.dd-page-btn.is-active {
+    background-color: hsl(var(--dd-primary));
+    color: hsl(var(--dd-primary-fg));
+    border-color: hsl(var(--dd-primary));
+}
+
+.dd-page-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.dd-page-ellipsis {
+    padding: 0 0.35rem;
+    color: hsl(var(--dd-muted-fg));
+    font-size: 0.9rem;
+    user-select: none;
+}

@@ -53,8 +53,10 @@ const reviewSchema = new Schema({
   }]
 }, { timestamps: true });
 
-// One review per user per product
-reviewSchema.index({ userId: 1, productId: 1 }, { unique: true });
+reviewSchema.index(
+  { userId: 1, productId: 1, orderId: 1 },
+  { unique: true, partialFilterExpression: { orderId: { $exists: true, $type: 'objectId' } } }
+);
 
 // Virtual for getting user details
 reviewSchema.virtual('user', {

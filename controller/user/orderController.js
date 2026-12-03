@@ -119,9 +119,14 @@ const getOrders = async (req, res , next) => {
         };
 
         const reviewsByProduct = {};
+        const reviewsByOrderItem = {};
         userReviews.forEach(rev => {
             if (rev.productId) {
-                reviewsByProduct[String(rev.productId)] = rev;
+                const pid = String(rev.productId);
+                reviewsByProduct[pid] = rev;
+                if (rev.orderId) {
+                    reviewsByOrderItem[`${String(rev.orderId)}:${pid}`] = rev;
+                }
             }
         });
 
@@ -130,6 +135,7 @@ const getOrders = async (req, res , next) => {
                 success: true,
                 orders,
                 reviewsByProduct,
+                reviewsByOrderItem,
                 summary,
                 pagination: {
                     currentPage: page,
@@ -146,6 +152,7 @@ const getOrders = async (req, res , next) => {
             user,
             orders,
             reviewsByProduct,
+            reviewsByOrderItem,
             summary,
             pagination: {
                 currentPage: page,

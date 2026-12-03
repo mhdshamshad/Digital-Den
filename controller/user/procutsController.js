@@ -155,7 +155,15 @@ const mapProductDetails = async (products, preloadedOffers = null) => {
     });
 };
 
-const buildProductsFilter = async ({ search, sort, category, priceMin, priceMax, brand }) => {
+const buildProductsFilter = async ({ search, sort, category, priceMin, priceMax, brand, page = 1, limit = 8 }) => {
+    const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 9, 1), 48);
+    const requestedPage = Math.max(parseInt(page, 10) || 1, 1);
+
+    const [listedCategories, listedBrands] = await Promise.all([
+        Category.find({ isListed: true, isDeleted: false }).select('_id name').lean(),
+        Brand.find({ isListed: true, isDeleted: false }).select('_id brandName').lean()
+    ]);
+
     const query = {
         isDeleted: false,
         isListed: true,
@@ -170,13 +178,14 @@ const buildProductsFilter = async ({ search, sort, category, priceMin, priceMax,
     if (category) {
         const categories = (Array.isArray(category) ? category : [category]).filter(Boolean);
         if (categories.length > 0) {
-            const categoryDocs = await Category.find({
-                name: { $in: categories.map(c => new RegExp(`^${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) },
-                isListed: true,
-                isDeleted: false
-            }).select('_id').lean();
-            query.category = { $in: categoryDocs.map(cat => cat._id) };
+            const catRegexes = categories.map(c => new RegExp(`^${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
+            const matchedCats = listedCategories.filter(cat => catRegexes.some(rx => rx.test(cat.name)));
+            query.category = { $in: matchedCats.map(cat => cat._id) };
+        } else {
+            query.category = { $in: listedCategories.map(cat => cat._id) };
         }
+    } else {
+        query.category = { $in: listedCategories.map(cat => cat._id) };
     }
 
     if (priceMin || priceMax) {
@@ -188,42 +197,56 @@ const buildProductsFilter = async ({ search, sort, category, priceMin, priceMax,
     if (brand) {
         const brands = (Array.isArray(brand) ? brand : [brand]).filter(Boolean);
         if (brands.length > 0) {
-            const brandDocs = await Brand.find({
-                brandName: { $in: brands.map(b => new RegExp(`^${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) },
-                isListed: true,
-                isDeleted: false
-            }).select('_id').lean();
-            query.brand = { $in: brandDocs.map(br => br._id) };
+            const brandRegexes = brands.map(b => new RegExp(`^${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
+            const matchedBrands = listedBrands.filter(br => brandRegexes.some(rx => rx.test(br.brandName)));
+            query.brand = { $in: matchedBrands.map(br => br._id) };
+        } else {
+            query.brand = { $in: listedBrands.map(br => br._id) };
         }
+    } else {
+        query.brand = { $in: listedBrands.map(br => br._id) };
     }
 
     let sortOption = {};
     switch (sort) {
-        case "price-low-to-high": sortOption = { salePrice: 1 }; break;
-        case "price-high-to-low": sortOption = { salePrice: -1 }; break;
-        case "title-asc": sortOption = { productName: 1 }; break;
-        case "title-desc": sortOption = { productName: -1 }; break;
-        case "rating": sortOption = { "ratingsSummary.averageRating": -1 }; break;
-        case "new-arrivals": sortOption = { createdAt: -1 }; break;
-        default: sortOption = { createdAt: -1 };
+        case "price-low-to-high": sortOption = { salePrice: 1, _id: 1 }; break;
+        case "price-high-to-low": sortOption = { salePrice: -1, _id: -1 }; break;
+        case "title-asc": sortOption = { productName: 1, _id: 1 }; break;
+        case "title-desc": sortOption = { productName: -1, _id: -1 }; break;
+        case "rating": sortOption = { "ratingsSummary.averageRating": -1, _id: -1 }; break;
+        case "new-arrivals": sortOption = { createdAt: -1, _id: -1 }; break;
+        default: sortOption = { createdAt: -1, _id: -1 };
     }
 
-    let products = await Product.find(query)
+    const totalProducts = await Product.countDocuments(query);
+    const totalPages = Math.max(Math.ceil(totalProducts / safeLimit), 1);
+    const currentPage = Math.min(requestedPage, totalPages);
+    const skip = (currentPage - 1) * safeLimit;
+
+    const rawProducts = await Product.find(query)
         .populate({
             path: "category",
-            match: { isListed: true, isDeleted: false },
             select: "name categoryOffer"
         })
         .populate({
             path: "brand",
-            match: { isListed: true, isDeleted: false },
             select: "brandName brandOffer"
         })
         .sort(sortOption)
+        .skip(skip)
+        .limit(safeLimit)
         .lean();
 
-    products = products.filter(pr => pr.category && pr.brand);
-    return mapProductDetails(products);
+    const products = await mapProductDetails(rawProducts);
+    return {
+        products,
+        pagination: {
+            currentPage,
+            totalPages,
+            totalProducts,
+            limit: safeLimit
+        }
+    };
 };
 
 const getCategoriesApi = async (req, res) => {
@@ -273,15 +296,21 @@ const getNewArrivalsApi = async (req, res) => {
 const getProductsApi = async (req, res) => {
     try {
         const { isLoggedIn, userData } = res.locals;
-        const { search, sort, category, priceMin, priceMax, brand } = req.query;
+        const { search, sort, category, priceMin, priceMax, brand, page = 1, limit = 8 } = req.query;
 
-        const [products, wishlist] = await Promise.all([
-            buildProductsFilter({ search, sort, category, priceMin, priceMax, brand }),
+        const [result, wishlist] = await Promise.all([
+            buildProductsFilter({ search, sort, category, priceMin, priceMax, brand, page, limit }),
             isLoggedIn ? Wishlist.findOne({ userId: userData._id }).select("products.productId").lean() : Promise.resolve(null)
         ]);
 
         const wishlistIds = wishlist ? wishlist.products.map(item => item.productId.toString()) : [];
-        res.json({ success: true, products, total: products.length, wishlistIds });
+        res.json({
+            success: true,
+            products: result.products,
+            total: result.pagination.totalProducts,
+            pagination: result.pagination,
+            wishlistIds
+        });
     } catch (error) {
         console.error("Error fetching products API:", error);
         res.status(500).json({ success: false, message: "Failed to filter products" });
@@ -291,16 +320,16 @@ const getProductsApi = async (req, res) => {
 const getProducts = async (req, res) => {
     try {
         const { isLoggedIn, userData, isUserBlocked } = res.locals;
-        const { search, sort, category, priceMin, priceMax, brand } = req.query;
+        const { search, sort, category, priceMin, priceMax, brand, page = 1, limit = 8 } = req.query;
 
-        const [priceStats, allCategories, allBrands, transformedProducts, wishlist] = await Promise.all([
+        const [priceStats, allCategories, allBrands, filterResult, wishlist] = await Promise.all([
             Product.aggregate([
                 { $match: { isDeleted: false, isListed: true } },
                 { $group: { _id: null, minPrice: { $min: "$salePrice" }, maxPrice: { $max: "$salePrice" } } }
             ]),
             Category.find({ isDeleted: false, isListed: true }).select("name").lean(),
             Brand.find({ isDeleted: false, isListed: true }).select("brandName").lean(),
-            buildProductsFilter({ search, sort, category, priceMin, priceMax, brand }),
+            buildProductsFilter({ search, sort, category, priceMin, priceMax, brand, page, limit }),
             isLoggedIn ? Wishlist.findOne({ userId: userData._id }).lean() : Promise.resolve(null)
         ]);
 
@@ -321,7 +350,8 @@ const getProducts = async (req, res) => {
         const filterQuery = filterQueryParts.length > 0 ? `&${filterQueryParts.join('&')}` : '';
 
         const renderData = {
-            products: transformedProducts,
+            products: filterResult.products,
+            pagination: filterResult.pagination,
             categories: (allCategories || []).map(cat => cat.name),
             brands: (allBrands || []).map(br => br.brandName),
             searchQuery: search || "",
@@ -345,6 +375,7 @@ const getProducts = async (req, res) => {
       
         const errorData = {
             products: [],
+            pagination: { currentPage: 1, totalPages: 1, totalProducts: 0, limit: 8 },
             categories: [],
             brands: [],
             searchQuery: "",
@@ -667,21 +698,61 @@ const addReview = async (req, res) => {
             return res.status(400).json({ success: false, errors });
         }
 
-        const existingReview = await Review.findOne({
-            userId: userData._id,
-            productId
-        });
+        const requestedOrderId = req.body.orderId || null;
+        let eligibleOrder = null;
 
-        if (existingReview) {
-            return res.status(400).json({ success: false, message: 'You have already reviewed this product. You can edit your existing review instead.' });
-        }
+        if (requestedOrderId) {
+            eligibleOrder = await getEligibleOrderForReview(userData._id, productId, requestedOrderId);
+            if (!eligibleOrder) {
+                return res.status(403).json({
+                    success: false,
+                    message: 'Only customers with a delivered order for this product can submit a review.'
+                });
+            }
 
-        const eligibleOrder = await getEligibleOrderForReview(userData._id, productId, req.body.orderId || null);
-        if (!eligibleOrder) {
-            return res.status(403).json({
-                success: false,
-                message: 'Only customers with a delivered order for this product can submit a review.'
-            });
+            const existingReview = await Review.findOne({
+                userId: userData._id,
+                productId,
+                orderId: eligibleOrder._id
+            }).lean();
+
+            if (existingReview) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'You have already reviewed this product for this order. You can edit your existing review instead.'
+                });
+            }
+        } else {
+            const productObjectId = mongoose.Types.ObjectId.isValid(productId)
+                ? new mongoose.Types.ObjectId(productId)
+                : productId;
+
+            const [eligibleOrders, userProductReviews] = await Promise.all([
+                Order.find({
+                    userId: userData._id,
+                    status: { $in: ["Delivered", "Return Request", "Returned", "Partially Returned"] },
+                    "orderedItems.product": productObjectId
+                }).select('_id orderId status').sort({ createdAt: -1 }).lean(),
+                Review.find({ userId: userData._id, productId }).select('orderId').lean()
+            ]);
+
+            if (!eligibleOrders.length) {
+                return res.status(403).json({
+                    success: false,
+                    message: 'Only customers with a delivered order for this product can submit a review.'
+                });
+            }
+
+            const reviewedOrderIds = new Set(userProductReviews.map(r => r.orderId ? String(r.orderId) : null).filter(Boolean));
+            const hasUnlinkedLegacyReview = userProductReviews.some(r => !r.orderId);
+
+            eligibleOrder = eligibleOrders.find(o => !reviewedOrderIds.has(String(o._id))) || null;
+            if (!eligibleOrder || (hasUnlinkedLegacyReview && userProductReviews.length >= eligibleOrders.length)) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'You have already reviewed all your delivered orders for this product. You can edit an existing review instead.'
+                });
+            }
         }
 
         const newReview = new Review({
@@ -694,7 +765,17 @@ const addReview = async (req, res) => {
             verifiedPurchase: true
         });
 
-        await newReview.save();
+        try {
+            await newReview.save();
+        } catch (saveErr) {
+            if (saveErr?.code === 11000 && saveErr?.keyPattern && !saveErr.keyPattern.orderId) {
+                await Review.collection.dropIndex('userId_1_productId_1').catch(() => {});
+                await Review.syncIndexes();
+                await newReview.save();
+            } else {
+                throw saveErr;
+            }
+        }
         await updateProductRatingSummary(productId);
 
         return res.status(201).json({

@@ -288,11 +288,15 @@
 <input type="hidden"  id="currentPage" value="<%= pagination.currentPage %>">
 <input type="hidden"  id="paginationLimit" value="<%= pagination.limit %>">
 
+<script type="application/json" id="ordersInitialData"><%- JSON.stringify(orders || []) %></script>
+<script type="application/json" id="reviewsByProductInitialData"><%- JSON.stringify(typeof reviewsByProduct !== 'undefined' ? reviewsByProduct : {}) %></script>
+<script type="application/json" id="reviewsByOrderItemInitialData"><%- JSON.stringify(typeof reviewsByOrderItem !== 'undefined' ? reviewsByOrderItem : {}) %></script>
 <script>
 
      // Store orders and user reviews data
-        let ordersData = <%- JSON.stringify(orders) %>;
-        let reviewsByProduct = <%- JSON.stringify(typeof reviewsByProduct !== 'undefined' ? reviewsByProduct : {}) %>;
+        let ordersData = JSON.parse(document.getElementById('ordersInitialData')?.textContent || '[]');
+        let reviewsByProduct = JSON.parse(document.getElementById('reviewsByProductInitialData')?.textContent || '{}');
+        let reviewsByOrderItem = JSON.parse(document.getElementById('reviewsByOrderItemInitialData')?.textContent || '{}');
 
         function escapeHtml(value) {
             return String(value ?? '')
@@ -396,6 +400,7 @@
                 // Update summary & cached data
                 ordersData = data.orders || [];
                 reviewsByProduct = data.reviewsByProduct || {};
+                reviewsByOrderItem = data.reviewsByOrderItem || {};
                 document.getElementById('total-orders').textContent = data.summary.totalOrders;
                 document.getElementById('active-orders').textContent = data.summary.activeOrders;
                 document.getElementById('total-spent').textContent = `₹${Number(data.summary.totalSpend || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -477,11 +482,16 @@
                     <div class="order-details">
                         <div class="order-items">
                             ${order.orderedItems.map(item => {
+                                const orderMongoId = order?._id ? String(order._id) : '';
                                 const prodId = item.product?._id ? String(item.product._id) : '';
                                 const prodName = item.product?.productName || 'Product';
                                 const prodImg = item.product?.cardImage || '/images/user/editorial/laptop-pro.jpg';
                                 const canReviewOrder = ['Delivered', 'Partially Returned', 'Return Request', 'Returned'].includes(order.status) && prodId;
-                                const existingRev = prodId ? reviewsByProduct[prodId] : null;
+                                const orderItemKey = (orderMongoId && prodId) ? `${orderMongoId}:${prodId}` : '';
+                                const orderOwnedRev = orderItemKey ? reviewsByOrderItem[orderItemKey] : null;
+                                const anyProductRev = prodId ? reviewsByProduct[prodId] : null;
+                                // Show review only on the order that submitted it (or legacy review without orderId on an eligible order)
+                                const existingRev = orderOwnedRev || (canReviewOrder && anyProductRev && !anyProductRev.orderId ? anyProductRev : null);
                                 const reviewDateStr = existingRev?.createdAt
                                     ? new Date(existingRev.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
                                     : '';

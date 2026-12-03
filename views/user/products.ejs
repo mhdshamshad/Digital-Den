@@ -101,8 +101,15 @@
             <!-- Product Grid Column -->
             <div class="dd-catalog-results">
                 <div class="dd-results-toolbar">
+                    <% const pg = typeof pagination !== 'undefined' && pagination ? pagination : { currentPage: 1, totalPages: 1, totalProducts: products.length, limit: 9 }; %>
+                    <% const rangeStart = pg.totalProducts > 0 ? ((pg.currentPage - 1) * pg.limit) + 1 : 0; %>
+                    <% const rangeEnd = Math.min(pg.currentPage * pg.limit, pg.totalProducts); %>
                     <p class="dd-results-count" id="resultsCount">
-                        <strong><%= products.length %></strong> <%= products.length === 1 ? 'product' : 'products' %>
+                        <% if (pg.totalProducts > pg.limit) { %>
+                            Showing <strong><%= rangeStart %>–<%= rangeEnd %></strong> of <strong><%= pg.totalProducts %></strong> products
+                        <% } else { %>
+                            <strong><%= pg.totalProducts %></strong> <%= pg.totalProducts === 1 ? 'product' : 'products' %>
+                        <% } %>
                     </p>
 
                     <div class="dd-sort-wrap">
@@ -189,6 +196,24 @@
                         </div>
                     <% } %>
                 </div>
+
+                <nav class="dd-pagination" id="productsPagination" aria-label="Product catalog pagination" <%= (typeof pagination === 'undefined' || !pagination || pagination.totalPages <= 1) ? 'hidden' : '' %>>
+                    <% if (typeof pagination !== 'undefined' && pagination && pagination.totalPages > 1) { %>
+                        <button type="button" class="dd-page-btn" data-page="<%= pagination.currentPage - 1 %>" <%= pagination.currentPage <= 1 ? 'disabled' : '' %> aria-label="Previous page">
+                            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                        </button>
+                        <% for (let p = 1; p <= pagination.totalPages; p++) { %>
+                            <% if (p === 1 || p === pagination.totalPages || Math.abs(p - pagination.currentPage) <= 1) { %>
+                                <button type="button" class="dd-page-btn <%= p === pagination.currentPage ? 'is-active' : '' %>" data-page="<%= p %>" aria-label="Page <%= p %>" <%= p === pagination.currentPage ? 'aria-current="page"' : '' %>><%= p %></button>
+                            <% } else if (Math.abs(p - pagination.currentPage) === 2) { %>
+                                <span class="dd-page-ellipsis" aria-hidden="true">&hellip;</span>
+                            <% } %>
+                        <% } %>
+                        <button type="button" class="dd-page-btn" data-page="<%= pagination.currentPage + 1 %>" <%= pagination.currentPage >= pagination.totalPages ? 'disabled' : '' %> aria-label="Next page">
+                            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                        </button>
+                    <% } %>
+                </nav>
             </div>
         </div>
     </section>
@@ -209,11 +234,14 @@
         const categoryPills = document.getElementById('categoryPills');
         const clearBtn = document.getElementById('clearFiltersBtn');
         const gridContainer = document.getElementById('productsGridContainer');
+        const paginationContainer = document.getElementById('productsPagination');
         const resultsCount = document.getElementById('resultsCount');
         const activeFiltersContainer = document.getElementById('activeFiltersContainer');
         const catalogHeading = document.getElementById('catalogHeading');
 
         let selectedCategories = JSON.parse(document.getElementById('selectedCategoriesData')?.textContent || '[]');
+        let currentPage = Number("<%= (typeof pagination !== 'undefined' && pagination) ? pagination.currentPage : 1 %>") || 1;
+        const productsPerPage = Number("<%= (typeof pagination !== 'undefined' && pagination) ? pagination.limit : 8 %>") || 8;
         let debounceTimer = null;
         let activeController = null;
 
@@ -248,6 +276,9 @@
             if (sortSelect && sortSelect.value) {
                 params.set('sort', sortSelect.value);
             }
+            if (currentPage > 1) {
+                params.set('page', String(currentPage));
+            }
             return params;
         }
 
@@ -278,10 +309,17 @@
             }
         }
 
-        function renderProducts(products, wishlistIds) {
+        function renderProducts(products, wishlistIds, pagination) {
             const wishSet = new Set(wishlistIds || []);
+            const pg = pagination || { currentPage: 1, totalPages: 1, totalProducts: (products || []).length, limit: productsPerPage };
             if (resultsCount) {
-                resultsCount.innerHTML = `<strong>${products.length}</strong> ${products.length === 1 ? 'product' : 'products'}`;
+                if (pg.totalProducts > pg.limit) {
+                    const start = pg.totalProducts > 0 ? ((pg.currentPage - 1) * pg.limit) + 1 : 0;
+                    const end = Math.min(pg.currentPage * pg.limit, pg.totalProducts);
+                    resultsCount.innerHTML = `Showing <strong>${start}–${end}</strong> of <strong>${pg.totalProducts}</strong> products`;
+                } else {
+                    resultsCount.innerHTML = `<strong>${pg.totalProducts}</strong> ${pg.totalProducts === 1 ? 'product' : 'products'}`;
+                }
             }
 
             if (!products || products.length === 0) {
@@ -338,7 +376,38 @@
             gridContainer.innerHTML = `<div class="dd-catalog-grid">${cardsHtml}</div>`;
         }
 
-        async function fetchFilteredProducts() {
+        function renderPagination(pagination) {
+            if (!paginationContainer) return;
+            const pg = pagination || { currentPage: 1, totalPages: 1 };
+            if (!pg.totalPages || pg.totalPages <= 1) {
+                paginationContainer.innerHTML = '';
+                paginationContainer.hidden = true;
+                return;
+            }
+
+            let html = `
+                <button type="button" class="dd-page-btn" data-page="${pg.currentPage - 1}" ${pg.currentPage <= 1 ? 'disabled' : ''} aria-label="Previous page">
+                    <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                </button>
+            `;
+            for (let p = 1; p <= pg.totalPages; p++) {
+                if (p === 1 || p === pg.totalPages || Math.abs(p - pg.currentPage) <= 1) {
+                    html += `<button type="button" class="dd-page-btn ${p === pg.currentPage ? 'is-active' : ''}" data-page="${p}" aria-label="Page ${p}" ${p === pg.currentPage ? 'aria-current="page"' : ''}>${p}</button>`;
+                } else if (Math.abs(p - pg.currentPage) === 2) {
+                    html += `<span class="dd-page-ellipsis" aria-hidden="true">&hellip;</span>`;
+                }
+            }
+            html += `
+                <button type="button" class="dd-page-btn" data-page="${pg.currentPage + 1}" ${pg.currentPage >= pg.totalPages ? 'disabled' : ''} aria-label="Next page">
+                    <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                </button>
+            `;
+
+            paginationContainer.innerHTML = html;
+            paginationContainer.hidden = false;
+        }
+
+        async function fetchFilteredProducts(scrollTop = false) {
             const params = buildQueryParams();
             const qs = params.toString();
             const nextUrl = qs ? `/products?${qs}` : '/products';
@@ -350,12 +419,21 @@
 
             gridContainer.classList.add('is-loading');
             try {
-                const res = await fetch(`/api/products${qs ? '?' + qs : ''}`, {
+                const apiParams = new URLSearchParams(params);
+                apiParams.set('limit', String(productsPerPage));
+                const res = await fetch(`/api/products?${apiParams.toString()}`, {
                     signal: activeController.signal
                 });
                 const data = await res.json();
                 if (data.success) {
-                    renderProducts(data.products || [], data.wishlistIds || []);
+                    if (data.pagination?.currentPage) {
+                        currentPage = data.pagination.currentPage;
+                    }
+                    renderProducts(data.products || [], data.wishlistIds || [], data.pagination);
+                    renderPagination(data.pagination);
+                    if (scrollTop) {
+                        resultsCount?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
                 }
             } catch (err) {
                 if (err.name !== 'AbortError') {
@@ -366,10 +444,21 @@
             }
         }
 
-        function scheduleFilter(delay = 280) {
+        function scheduleFilter(delay = 280, resetPage = true) {
+            if (resetPage) currentPage = 1;
             clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(fetchFilteredProducts, delay);
+            debounceTimer = setTimeout(() => fetchFilteredProducts(false), delay);
         }
+
+        paginationContainer?.addEventListener('click', (e) => {
+            const btn = e.target.closest('.dd-page-btn');
+            if (!btn || btn.disabled) return;
+            const targetPage = parseInt(btn.dataset.page, 10);
+            if (!targetPage || targetPage === currentPage) return;
+            currentPage = targetPage;
+            clearTimeout(debounceTimer);
+            fetchFilteredProducts(true);
+        });
 
         function resetAllFilters() {
             selectedCategories = [];
