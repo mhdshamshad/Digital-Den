@@ -18,13 +18,6 @@ async function determineStatus(productId) {
         const brandIsListed = product.brand?.isListed ?? false; 
         const categoryIsListed = product.category?.isListed ?? false; 
 
-        // console.log(`Determining status for product ${product.productName}:`, {
-        //     isListed:product.isListed,
-        //     brandIsListed,
-        //     categoryIsListed,
-        //     quantity:product.quantity,
-        // });
-
         if (!brandIsListed) {
             return 'Discontinued';
         }

@@ -8,6 +8,7 @@ const flash = require('connect-flash');
 const passport = require("./config/passport.js");
 const nocache = require("nocache");
 const path = require("path");
+const { notFoundHandler, userErrorHandler } = require("./middleware/errorHandler.js");
 
 const app = express();
 const sessionMaxAgeHours = Number(process.env.SESSION_MAX_AGE_HOURS || 72);
@@ -90,6 +91,10 @@ app.get("/admin", (req, res) => {
 // Routers
 app.use("/admin", adminRouter);
 app.use("/", userRouter);
+
+// Global 404 & fallback error handling
+app.use(notFoundHandler);
+app.use(userErrorHandler);
      
 
 connectDatabase().then(()=>{

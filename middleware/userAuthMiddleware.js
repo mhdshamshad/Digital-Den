@@ -68,8 +68,6 @@ const checkBlockedStatus = async (req, res, next) => {
       next();
       
     } catch (error) {
-
-      console.error("Error in checkBlockedStatus middleware:", error);
       res.locals.isLoggedIn = false;
       res.locals.isUserBlocked = false;
       res.locals.googleIdUser = null;
@@ -87,7 +85,6 @@ const checkUserLoggedIn = (req, res, next) => {
     }
 
   if (res.locals.isUserBlocked) {
-      console.log('User is blocked');
       if (req.method === 'GET') {
           return next();
       }

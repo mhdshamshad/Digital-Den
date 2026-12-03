@@ -97,12 +97,17 @@ document.addEventListener("DOMContentLoaded", function() {
                                 window.location = data.redirect 
                             }) 
                         }else {
-                            displayFormErrors(editForm, data.errors);
+                            displayFormErrors(addAddressForm, data.errors);
                             Swal.fire('Error', data.message || 'Invalid form validations..!', 'error');
                         }
                     } else {
-                        Swal.fire('Success', 'Address added successfully', 'success')
-                            .then(() => window.location.reload());
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success',
+                            text: 'Address added successfully',
+                            timer: 450,
+                            showConfirmButton: false
+                        }).then(() => window.location.reload());
                     }
                 } catch (error) {
                     console.error('Add address error:', error);
@@ -128,36 +133,45 @@ document.addEventListener("DOMContentLoaded", function() {
             });
             jsonData.isDefault = jsonData.isDefault === 'on'; 
 
-            try {
-                const response = await fetch(`/address/edit/${addressId}`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(jsonData)
-                });
+            const submitBtn = editForm.querySelector('button[type="submit"]');
+            const runLock = window.ddLockButton || ((_, fn) => fn());
+            await runLock(submitBtn, async () => {
+                try {
+                    const response = await fetch(`/address/edit/${addressId}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(jsonData)
+                    });
 
-                const data = await response.json();
-                if (!response.ok || !data.success) {
+                    const data = await response.json();
+                    if (!response.ok || !data.success) {
 
-                    if(data.redirect){
-                        Swal.fire({ 
-                            icon: "warning", title:data.message || 'Session Data is Expired..!', 
-                            showConfirmButton: "OK",timer:1500, timerProgressBar: true
-                        })
-                        .then(() => {      
-                            window.location = data.redirect 
-                        }) 
-                    }else {
-                        displayFormErrors(editForm, data.errors);
-                        Swal.fire('Error', data.message || 'Invalid form validations..!', 'error');
+                        if(data.redirect){
+                            Swal.fire({ 
+                                icon: "warning", title:data.message || 'Session Data is Expired..!', 
+                                showConfirmButton: "OK",timer:1500, timerProgressBar: true
+                            })
+                            .then(() => {      
+                                window.location = data.redirect 
+                            }) 
+                        }else {
+                            displayFormErrors(editForm, data.errors);
+                            Swal.fire('Error', data.message || 'Invalid form validations..!', 'error');
+                        }
+                    } else {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success',
+                            text: 'Address updated successfully',
+                            timer: 450,
+                            showConfirmButton: false
+                        }).then(() => window.location.reload());
                     }
-                } else {
-                    Swal.fire('Success', 'Address updated successfully', 'success')
-                        .then(() => window.location.reload());
+                } catch (error) {
+                    console.error('Edit address error:', error);
+                    Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
                 }
-            } catch (error) {
-                console.error('Edit address error:', error);
-                Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
-            }
+            }, 'Updating...');
         });
     });
 
