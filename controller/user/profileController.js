@@ -5,6 +5,8 @@ const {generateOtp} = require("../../utils/helper");
 const Wallet = require("../../model/walletSchema");
 const {sendProfileUpdateOtp} = require("../../utils/userEmails");
 const Product = require('../../model/productSchema');
+const Category = require('../../model/categorySchema');
+const Brand = require('../../model/brandSchema');
 const { deleteCloudinaryImage } = require('../../config/cloudinary');
 const { getSiteBaseUrl } = require('../../utils/siteUrl');
 
@@ -24,7 +26,6 @@ const getUserProfile = async (req, res) => {
 
         res.render('profile', { user, totalReferrals, siteBaseUrl: getSiteBaseUrl() });
     } catch (error) {
-        console.error('Error fetching profile:', error);
         res.status(500).render('error', { message: 'Server error' });
     }
 };
@@ -36,7 +37,6 @@ const getEditProfile = async (req, res) => {
         delete req.session.formData; 
         res.render('edit-profile', { user, errors: {}, otpSent: false, phoneOtpSent: false, formData });
     } catch (error) {
-        console.error('Error fetching edit profile:', error);
         res.status(500).render('error', { message: 'Server error' });
     }
 };
@@ -117,7 +117,6 @@ const changeEmail = async (req , res , next) => {
     try {
         const {userData} = res.locals;
         const {password , email } = req.body ;
-        console.log(password , email)
 
         const user = await User.findById(userData._id);
         if(!user) {
@@ -134,7 +133,6 @@ const changeEmail = async (req , res , next) => {
         req.session.otp = otp;
         req.session.email = email;
         await user.save();
-        console.log("otp:",otp)
 
         const emailSent = await sendProfileUpdateOtp(user.username ,email,otp);
         if (!emailSent) {
@@ -143,7 +141,6 @@ const changeEmail = async (req , res , next) => {
             });
         };
 
-        console.log("email sent successfully ")
         res.status(200).json({success:true, message:"OTP sent to new email. Please verify "});
 
     } catch (error) {
@@ -157,7 +154,6 @@ const verifyEmailOtp = async (req , res , next) => {
         const {userData} = res.locals;
         const {otp } = req.body ;
 
-        console.log("otp :",otp)
         const user = await User.findById(userData._id);
         if(!user) {
             return res.status(403).json({ message: "User not found"});
@@ -243,7 +239,6 @@ const updateProfile = async (req, res) => {
             req.session.phoneOtp = otp;
             req.session.tempPhone = phone;
 
-            console.log('Generated OTP:', otp, 'for phone:', phone); 
             //mail
             const emailSent = await sendProfileUpdateOtp(user.username, user.email, otp);
             if (!emailSent) {
@@ -270,7 +265,6 @@ const updateProfile = async (req, res) => {
         return res.status(200).json({ success: true, message: 'Profile updated successfully' });
     } catch (error) {
         await cleanupProfileUpload(uploadedImagePublicId);
-        console.error('Profile update error:', error);
         return res.status(500).json({ success: false, message: 'Server error occurred' });
     }
 };
@@ -343,20 +337,27 @@ const verifyPhoneOtp = async (req, res , next) => {
 
 const getAboutUsPage = async (req , res , next ) => {
     try {
+        const [totalCustomers, totalProducts, totalBrands, categories] = await Promise.all([
+            User.countDocuments({ isAdmin: false, isBlocked: false }),
+            Product.countDocuments({ isListed: true, isDeleted: false }),
+            Brand.countDocuments({ isListed: true, isDeleted: false }),
+            Category.find({ isListed: true, isDeleted: false })
+                .select("name description image categoryOffer")
+                .sort({ createdAt: 1 })
+                .lean()
+        ]);
 
-        // Total Customers & products
-        const totalCustomers = await User.countDocuments({ isAdmin: false, isBlocked: false });
-        const totalProducts = await Product.countDocuments({ isListed: true, isDeleted: false });
-        const totalBrands = await Product.countDocuments({ isListed: true, isDeleted: false });
         const startYear = 2025; 
         const currentYear = new Date().getFullYear();
-        const yearsInBusiness = currentYear - startYear;
+        const yearsInBusiness = Math.max(currentYear - startYear, 1);
 
-        res.render("aboutUs",{
+        res.render("aboutUs", {
             totalCustomers,
             totalProducts,
             totalBrands,
-            yearsInBusiness
+            yearsInBusiness,
+            categories,
+            title: "About Us"
         });
 
     } catch (error) {
@@ -367,7 +368,7 @@ const getAboutUsPage = async (req , res , next ) => {
 
 const getContactUsPage = async (req , res , next ) => {
     try {
-        res.render("contact")
+        res.render("contact", { title: "Contact Us" });
     } catch (error) {
         error.statusCode = 500; 
         next(error);  

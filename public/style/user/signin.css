@@ -1,114 +1,266 @@
-body {
-    background-color: #f8f9fa;
-    font-family: 'Inter', sans-serif;         
-}
-.form-control {
-    padding: 0.8rem 1rem;
-    border-radius: 8px;
-    border: 1px solid #dee2e6;
+/* Split Auth Shell matching Lovable AuthShell.tsx + Login.tsx */
+
+.dd-auth-shell {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr;
+    background-color: hsl(var(--dd-bg));
 }
 
-.welcome-text {
-    margin-top: 2.5rem;
-    font-size: 2.5rem;
-    font-weight: 600;
-    margin-bottom: 1rem;
+@media (min-width: 768px) {
+    .dd-auth-shell {
+        grid-template-columns: 1fr 1fr;
+    }
 }
-.subtitle {
-    color: #6c757d;
-    margin-bottom: 1rem;
+
+.dd-auth-media {
+    position: relative;
+    display: none;
+    overflow: hidden;
+    background-color: hsl(222 15% 12%);
+    color: #ffffff;
 }
-.right-image {
-    object-fit: cover;
+
+@media (min-width: 768px) {
+    .dd-auth-media {
+        display: flex;
+    }
+}
+
+.dd-auth-hero-img {
+    position: absolute;
+    inset: 0;
     width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
-.form-check-label {
-    color: #6c757d;
+
+.dd-auth-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(22, 26, 33, 0.88) 0%, rgba(22, 26, 33, 0.58) 100%);
 }
-.forgot-password {
-    color: #212529;
-    text-decoration: none;
+
+.dd-auth-media-inner {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 3rem;
 }
-.signup-text {
-    text-align: center;
-    margin-top: 2rem;
+
+@media (min-width: 1024px) {
+    .dd-auth-media-inner {
+        padding: 4rem;
+    }
 }
-.signup-link {
-    color: #212529;
-    text-decoration: none; 
+
+.dd-auth-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-family: var(--dd-font-display);
+    font-size: 1.85rem;
     font-weight: 600;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+    text-decoration: none;
+    align-self: flex-start;
 }
-.main-container {
-    border: 1px solid black;
-    border-radius: 10px;
+
+.dd-auth-brand .dd-brand-mark {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
 }
-.password-container {
+
+.dd-auth-quote {
+    max-width: 24rem;
+}
+
+.dd-auth-quote-eyebrow {
+    color: rgba(255, 255, 255, 0.8);
+    margin-bottom: 1rem;
+}
+
+.dd-auth-quote-text {
+    font-family: var(--dd-font-display);
+    font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+    line-height: 1.18;
+    margin: 0;
+    color: #ffffff;
+}
+
+/* Form side */
+.dd-auth-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 1.5rem;
+}
+
+@media (min-width: 1024px) {
+    .dd-auth-panel {
+        padding: 3rem;
+    }
+}
+
+.dd-auth-card {
+    width: 100%;
+    max-width: 420px;
+}
+
+.dd-auth-mobile-top {
+    margin-bottom: 2rem;
+}
+
+.dd-auth-mobile-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--dd-font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+    color: hsl(var(--dd-fg));
+}
+
+.dd-auth-mobile-brand .dd-brand-mark {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+}
+
+.dd-auth-error {
+    color: hsl(var(--dd-destructive));
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+}
+
+.dd-auth-title {
+    font-size: 2rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.dd-auth-subtitle {
+    margin: 0.65rem 0 2rem;
+    font-size: 0.95rem;
+    color: hsl(var(--dd-muted-fg));
+}
+
+.dd-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+.dd-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.dd-field-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: hsl(var(--dd-fg));
+}
+
+.dd-field-input {
+    width: 100%;
+    border: 1px solid hsl(var(--dd-border));
+    border-radius: 6px;
+    background-color: hsl(var(--dd-bg));
+    color: hsl(var(--dd-fg));
+    padding: 0.75rem 0.9rem;
+    font-size: 0.92rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dd-field-input:focus {
+    outline: none;
+    border-color: hsl(var(--dd-ring));
+    box-shadow: 0 0 0 2px hsl(var(--dd-ring) / 0.2);
+}
+
+.dd-password-wrap {
     position: relative;
 }
-.password-toggle {
+
+.dd-password-input {
+    padding-right: 3rem;
+}
+
+.dd-password-toggle {
     position: absolute;
-    right: 10px;
+    right: 0.5rem;
     top: 50%;
     transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: hsl(var(--dd-muted-fg));
+    padding: 0.5rem;
     cursor: pointer;
-    background: none;
-    border: none;
-    color: #6c757d;
 }
-.password-toggle:hover {
-    color: #212529;
+
+.dd-password-toggle:hover {
+    color: hsl(var(--dd-fg));
 }
-.divider {
+
+.dd-forgot-row {
+    text-align: right;
+    font-size: 0.85rem;
+}
+
+.dd-auth-link {
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    color: hsl(var(--dd-fg));
+}
+
+.dd-auth-link:hover {
+    color: hsl(var(--dd-accent));
+}
+
+.dd-auth-submit {
+    border-radius: 6px;
+    min-height: 48px;
+}
+
+.dd-auth-divider {
     display: flex;
     align-items: center;
-    text-align: center;
-    margin: 30px 0;
+    gap: 1rem;
+    margin: 1.5rem 0 1.25rem;
 }
-.divider::before,
-.divider::after {
+
+.dd-auth-divider::before,
+.dd-auth-divider::after {
     content: "";
     flex: 1;
-    border-bottom: 1px solid #e0e0e0;
-}
-.divider span {
-    padding: 0 10px;
-    color: #777;
-    font-size: 14px;
-}
-.social-buttons {
-    display: flex;
-    justify-content: center;
-    gap: 20px;
-}
-.social-button {
-    width: 40px;
-    height: 40px;
-    border: 1px solid #e0e0e0;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background-color 0.3s;
-}
-.social-button:hover {
-    background-color: #ebedef;
-}
-.social-button img {
-    width: 20px;
-    height: 20px;
+    height: 1px;
+    background-color: hsl(var(--dd-border));
 }
 
-#signin-btn {
-    padding: 0.8rem;
-    border-radius: 8px;
-    background-color: #212529 ;
-    color: white;
-    width: 100%;
-    margin: 1rem 0;
-    border: 1px solid black;
+.dd-auth-divider span {
+    font-size: 0.78rem;
+    color: hsl(var(--dd-muted-fg));
 }
 
-#signin-btn:hover{
-    opacity: 0.6;
+.dd-google-btn {
+    border-radius: 6px;
+    min-height: 48px;
+    background-color: hsl(var(--dd-card));
+}
+
+.dd-auth-footer {
+    margin-top: 1.75rem;
+    text-align: center;
+    font-size: 0.875rem;
+    color: hsl(var(--dd-muted-fg));
 }

@@ -1,31 +1,33 @@
- // add or remove wishlist 
- async function toggleWishlist (productId , button,event) {
-    event.preventDefault()
-    event.stopPropagation()
+// Add or remove wishlist item with double-click lock
+async function toggleWishlist(productId, button, event) {
+    event.preventDefault();
+    event.stopPropagation();
+
     const icon = button.querySelector("i");
-    const isInWishlist = icon.classList.contains("fas");
+    const isInWishlist = icon ? icon.classList.contains("fas") : false;
+    const runLock = window.ddLockButton || ((_, fn) => fn());
 
     try {
-        if(isInWishlist) {
-            //remove from wishlist 
-            const response = await fetch("/wishlist/remove",{
-                method:"POST",
-                headers:{
-                'Content-Type': 'application/json', 
-                },
-                body:JSON.stringify({productId})
+        const result = await runLock(button, async () => {
+            const endpoint = isInWishlist ? "/wishlist/remove" : "/wishlist/add";
+            const response = await fetch(endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ productId })
             });
+            return response.json();
+        }, "");
 
-            const data = await response.json();
+        if (!result) return; // Locked duplicate click
 
-            if(data.success) {
-                icon.classList.remove("fas","text-danger");
-                icon.classList.add("far");
+        const currentIcon = button.querySelector("i");
+        if (result.success) {
+            if (isInWishlist) {
+                if (currentIcon) {
+                    currentIcon.classList.remove("fas", "text-danger");
+                    currentIcon.classList.add("far");
+                }
                 button.classList.remove("always-visible");
-                button.style.opacity = '0';
-                setTimeout(() => {
-                    button.style.opacity = '';
-                }, 0);
                 Swal.fire({
                     icon: 'success',
                     title: 'Removed',
@@ -33,44 +35,12 @@
                     timer: 1200,
                     showConfirmButton: false
                 });
-            }else if (data.redirect) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Authentication Required',
-                    text: 'Please sign in to manage your wishlist.',
-                    timer: 1500,
-                    showConfirmButton: false
-                }).then(() => {
-                    window.location.href = data.redirect;
-                });
-            }else {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: data.message || 'Failed to remove from wishlist',
-                    timer: 1500,
-                    showConfirmButton: "OK"
-                })
-            }
-        }else {
-           // add to wishlist 
-           const response = await fetch("/wishlist/add",{
-                method:"POST",
-                headers:{
-                'Content-Type': 'application/json', 
-                },
-                body:JSON.stringify({productId})
-            });
-
-            const data = await response.json();
-            if(data.success) {
-                icon.classList.remove("far");
-                icon.classList.add("fas", "text-danger");
+            } else {
+                if (currentIcon) {
+                    currentIcon.classList.remove("far");
+                    currentIcon.classList.add("fas", "text-danger");
+                }
                 button.classList.add("always-visible");
-                button.style.opacity = '1';
-                setTimeout(() => {
-                    button.style.opacity = '';
-                }, 0);
                 Swal.fire({
                     icon: 'success',
                     title: 'Added',
@@ -78,26 +48,26 @@
                     timer: 1200,
                     showConfirmButton: false
                 });
-            }else if (data.redirect) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Authentication Required',
-                    text: 'Please sign in to manage your wishlist.',
-                    timer: 1500,
-                    showConfirmButton: false
-                }).then(() => {
-                    window.location.href = data.redirect;
-                });
-            }else {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: data.message || 'Failed to add to wishlist',
-                    timer: 1500,
-                    showConfirmButton: "OK"
-                })
-            } 
-        }  
+            }
+        } else if (result.redirect) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Authentication Required',
+                text: 'Please sign in to manage your wishlist.',
+                timer: 1500,
+                showConfirmButton: false
+            }).then(() => {
+                window.location.href = result.redirect;
+            });
+        } else {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: result.message || (isInWishlist ? 'Failed to remove from wishlist' : 'Failed to add to wishlist'),
+                timer: 1500,
+                showConfirmButton: true
+            });
+        }
     } catch (error) {
         console.error('Error:', error);
         Swal.fire({
@@ -106,6 +76,6 @@
             text: 'An error occurred. Please try again.',
             timer: 1500,
             showConfirmButton: false
-        });  
-    }    
+        });
+    }
 }

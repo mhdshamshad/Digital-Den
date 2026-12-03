@@ -314,19 +314,20 @@ async function validateUserProfile(user) {
     }
     
     if(user.phone){
-        if (!validator.isMobilePhone(user.phone, 'any')) {
-            errors.phone = 'Invalid phone number format';
-        } else if (user.phone) {
-            const existingUser = await User.findOne({ phone: user.phone, _id: { $ne: user._id } });
-            console.log("existing user:",existingUser);
+        const cleanPhone = String(user.phone).trim();
+        if (!/^\d{10}$/.test(cleanPhone)) {
+            errors.phone = 'Phone number must be exactly 10 digits';
+        } else if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+            errors.phone = 'Phone number must be a valid 10-digit mobile number starting with 6, 7, 8, or 9';
+        } else {
+            const existingUser = await User.findOne({ phone: cleanPhone, _id: { $ne: user._id } });
             if (existingUser) {
                 errors.phone = 'Phone number is already in use';
             }
         }
     }
-   
 
-    // First name 
+    // First name
     if (user.firstName) {
         if (!validator.isAlpha(user.firstName.replace(/\s/g, ''))) {
             errors.firstName = 'First name should only contain letters';
@@ -335,12 +336,12 @@ async function validateUserProfile(user) {
         }
     }
 
-    // Last name 
+    // Last name
     if (user.lastName) {
         if (!validator.isAlpha(user.lastName.replace(/\s/g, ''))) {
             errors.lastName = 'Last name should only contain letters';
         } else if (user.lastName.length < 3 || user.lastName.length > 20) {
-            errors.firstName = 'First name must be 3-20 characters';
+            errors.lastName = 'Last name must be 3-20 characters';
         }
     }
     return Object.keys(errors).length > 0 ? errors : null;

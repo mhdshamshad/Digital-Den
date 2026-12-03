@@ -41,8 +41,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     })
 
                 } else {
-                    showSwal('success', 'Success', 'Address added successfully', 1500)
-                        .then(() => window.location.reload());
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success',
+                        text: 'Address added successfully',
+                        timer: 450,
+                        showConfirmButton: false
+                    }).then(() => window.location.reload());
                 }
             } catch (error) {
                 console.error('Add address error:', error);
@@ -91,8 +96,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         }  
                     }) 
                 } else {
-                    showSwal('success', 'Success', 'Address updated successfully', 1500)
-                        .then(() => window.location.reload());
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success',
+                        text: 'Address updated successfully',
+                        timer: 450,
+                        showConfirmButton: false
+                    }).then(() => window.location.reload());
                 }
             } catch (error) {
                 console.error('Edit address error:', error);
@@ -130,8 +140,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         }  
                     })
                 } else {
-                    showSwal('success','Address deleted successfully', "success" , 1500)
-                        .then(() => window.location.reload());
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Deleted',
+                        text: 'Address deleted successfully',
+                        timer: 450,
+                        showConfirmButton: false
+                    }).then(() => window.location.reload());
                 }     
             } catch (error) {
                 console.error('Delete address error:', error);

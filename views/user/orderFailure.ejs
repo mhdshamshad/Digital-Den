@@ -2,7 +2,7 @@
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <link rel="stylesheet" href="/style/user/orderFailure.css"> 
 
-<div class="container py-5 animate-in">
+<div class="container py-5 animate-in dd-order-failure-page">
     <div class="row justify-content-center">
         <div class="col-lg-8">
             <div class="failure-container text-center">
@@ -135,7 +135,7 @@
                 return;
             }
 
-            if (selectedPayment.value === "COD" &&  totalAmount < 1000) {
+            if (selectedPayment.value === "COD" && Number(totalAmount) < 1000) {
                 Swal.fire('Error', 'Minimum 1000 is Required for cash on delivery ', 'error');
                 return;
             }
@@ -157,7 +157,7 @@
                     const response = await fetch('/order/create-razorpay-order', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ amount: parseInt(totalAmount) })
+                        body: JSON.stringify({ amount: Number(totalAmount) })
                     });
 
                     const data = await response.json();
@@ -183,8 +183,8 @@
                     const options = {
                         key: data.checkoutData?.razorpayKeyId || data.key_id,
                         amount: data.order.amount,
-                        currency: "INR",
-                        name: "Digitan Den",
+                        currency: data.order.currency || "INR",
+                        name: "Digital Den",
                         description: "Order Payment Retry",
                         order_id: data.order.id,
                         handler: async function (response) {
@@ -247,7 +247,7 @@
                         },
                         modal: {
                             ondismiss: function() {
-                                window.location.href = `/order-failure?totalAmount=${totalAmount}&addressId=${orderData.addressId}&error_description=Payment was cancelled by the user`;
+                                window.location.href = `/order-failure?totalAmount=${encodeURIComponent(totalAmount)}&addressId=${encodeURIComponent(orderData.addressId)}&error_description=${encodeURIComponent('Payment was cancelled by the user')}`;
                             }
                         }
                     };

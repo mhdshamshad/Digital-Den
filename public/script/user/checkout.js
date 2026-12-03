@@ -76,35 +76,39 @@ document.addEventListener("DOMContentLoaded", function() {
             });
             jsonData.isDefault = jsonData.isDefault === 'on'; 
 
-            try {
-                const response = await fetch('/address/add', {
-                    method: 'POST',
-                    body: JSON.stringify(jsonData),
-                    headers: { 'Content-Type': 'application/json' }
-                });
+            const submitBtn = addAddressForm.querySelector('button[type="submit"]');
+            const runLock = window.ddLockButton || ((_, fn) => fn());
+            await runLock(submitBtn, async () => {
+                try {
+                    const response = await fetch('/address/add', {
+                        method: 'POST',
+                        body: JSON.stringify(jsonData),
+                        headers: { 'Content-Type': 'application/json' }
+                    });
 
-                const data = await response.json();
-                if (!response.ok || !data.success) {
-                    if(data.redirect){
-                        Swal.fire({ 
-                            icon: "warning", title:data.message || 'Session Data is Expired..!', 
-                            showConfirmButton: "OK",timer:1500, timerProgressBar: true
-                        })
-                        .then(() => {      
-                            window.location = data.redirect 
-                        }) 
-                    }else {
-                        displayFormErrors(addAddressForm, data.errors);
-                        Swal.fire('Error', data.message || 'Invalid form validations..!', 'error');
+                    const data = await response.json();
+                    if (!response.ok || !data.success) {
+                        if(data.redirect){
+                            Swal.fire({ 
+                                icon: "warning", title:data.message || 'Session Data is Expired..!', 
+                                showConfirmButton: "OK",timer:1500, timerProgressBar: true
+                            })
+                            .then(() => {      
+                                window.location = data.redirect 
+                            }) 
+                        }else {
+                            displayFormErrors(editForm, data.errors);
+                            Swal.fire('Error', data.message || 'Invalid form validations..!', 'error');
+                        }
+                    } else {
+                        Swal.fire('Success', 'Address added successfully', 'success')
+                            .then(() => window.location.reload());
                     }
-                } else {
-                    Swal.fire('Success', 'Address added successfully', 'success')
-                        .then(() => window.location.reload());
+                } catch (error) {
+                    console.error('Add address error:', error);
+                    Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
                 }
-            } catch (error) {
-                console.error('Add address error:', error);
-                Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
-            }
+            }, 'Saving...');
         });
     }
 
@@ -143,7 +147,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             window.location = data.redirect 
                         }) 
                     }else {
-                        displayFormErrors(addAddressForm, data.errors);
+                        displayFormErrors(editForm, data.errors);
                         Swal.fire('Error', data.message || 'Invalid form validations..!', 'error');
                     }
                 } else {
@@ -205,9 +209,8 @@ document.addEventListener("DOMContentLoaded", function() {
                     return;
                 }
 
-                let placeOrder = document.querySelector('.placeOrder');
+                let placeOrder = document.querySelector('.placeOrder') || this;
                 try {
-                    // Processing status
                     placeOrder.disabled = true;
                     placeOrder.innerHTML = `
                         <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
@@ -217,37 +220,41 @@ document.addEventListener("DOMContentLoaded", function() {
                     const response = await fetch('/order/create-razorpay-order', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ amount: parseInt(totalAmount) })
+                        body: JSON.stringify({ amount: Number(totalAmount) })
                     });
 
                     const data = await response.json();
 
-                    // Reset button state
                     placeOrder.disabled = false;
                     placeOrder.innerHTML = `Place Order`;
 
-                    if (!data.success) {  
-                        if(data.redirect){
-                            Swal.fire({ 
-                                icon: "warning", title:data.message || 'Session Data is Expired..!', 
-                                showConfirmButton: "OK",timer:1500, timerProgressBar: true
-                            })
-                            .then(() => {      
-                                window.location = data.redirect 
-                            }) 
+                    if (!response.ok || !data.success) {
+                        if (data.redirect) {
+                            Swal.fire({
+                                icon: "warning",
+                                title: data.message || 'Session Data is Expired..!',
+                                showConfirmButton: "OK",
+                                timer: 1500,
+                                timerProgressBar: true
+                            }).then(() => {
+                                window.location = data.redirect;
+                            });
                             return;
-                        } 
+                        }
 
-                        window.location.href = `/order-failure?totalAmount=${totalAmount}&addressId=${orderData.addressId}&error_description = Payment service is currently facing technical issues. Please try again later or use a different payment method.`;
+                        const errDesc = encodeURIComponent(
+                            data.message || 'Payment service is currently facing technical issues. Please try again later or use a different payment method.'
+                        );
+                        window.location.href = `/order-failure?totalAmount=${encodeURIComponent(totalAmount)}&addressId=${encodeURIComponent(orderData.addressId)}&error_description=${errDesc}`;
                         return;
                     }
 
-                    // Initialize Razorpay payment
+                    // Initialize Razorpay payment (data.order.amount is in paise)
                     const options = {
                         key: data.checkoutData?.razorpayKeyId || data.key_id,
                         amount: data.order.amount,
-                        currency: "INR",
-                        name: "Digitan Den",
+                        currency: data.order.currency || "INR",
+                        name: "Digital Den",
                         description: "Order Payment",
                         order_id: data.order.id,
                         handler: async function (response) {
@@ -332,34 +339,38 @@ document.addEventListener("DOMContentLoaded", function() {
                     });
                 }
             } else {
-                const response = await fetch('/order/place', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(orderData)
-                });
-                const result = await response.json();
-                if (result.success) {
-                    Swal.fire('Success', result.message, 'success');
-                    window.location.href = '/order-success';
-                } else  if (result.redirect) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Authentication Required',
-                        text: 'Please sign in to place order..',
-                        timer: 1500,
-                        showConfirmButton: false
-                    }).then(() => {
-                        window.location.href = result.redirect;
+                const placeBtn = this;
+                const runLock = window.ddLockButton || ((_, fn) => fn());
+                await runLock(placeBtn, async () => {
+                    const response = await fetch('/order/place', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(orderData)
                     });
-                }else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: result.message || 'Failed to remove to place order.',
-                        timer: 1500,
-                        showConfirmButton: "OK"
-                    })
-                }
+                    const result = await response.json();
+                    if (result.success) {
+                        Swal.fire('Success', result.message, 'success');
+                        window.location.href = '/order-success';
+                    } else if (result.redirect) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Authentication Required',
+                            text: 'Please sign in to place order..',
+                            timer: 1500,
+                            showConfirmButton: false
+                        }).then(() => {
+                            window.location.href = result.redirect;
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: result.message || 'Failed to place order.',
+                            timer: 1500,
+                            showConfirmButton: "OK"
+                        });
+                    }
+                }, 'Placing Order...');
             }
         } catch (error) {
             console.error('Error placing order:', error);

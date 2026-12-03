@@ -81,7 +81,6 @@ const addAddress = async (req, res) => {
             message: 'Address added successfully'
         });
     } catch (error) {
-        console.error('Error adding address:', error);
         return res.status(500).json({ 
             success: false, 
             message: 'Server error' 
@@ -139,7 +138,6 @@ const editAddress = async (req, res) => {
         await addressDoc.save();
         return res.status(200).json({ success: true, message: "Address updated successfully" });
     } catch (error) {
-        console.error("Error in editing address:", error);
         return res.status(500).json({ success: false, message: "Server error" });
     }
 };
@@ -171,7 +169,6 @@ const deleteAddress = async (req , res) =>{
         await addressDoc.save();
         return res.status(200).json({ success: true, message: "Address deleted successfully" }); 
     } catch (error) {
-        console.error("Error in deleting address:", error);
         return res.status(500).json({ success: false, message: "Server error: " + error.message });
     }
 }

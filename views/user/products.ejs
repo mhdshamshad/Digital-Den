@@ -1,116 +1,190 @@
 <%- include ("../../views/partial/user/header") %>
 <link rel="stylesheet" href="/style/user/products.css">
 
-    <section class="py-5">
-        <div class="container">
-            <div class="row">
-                <!-- Filter Sidebar -->
-                <div class="col-lg-3 col-md-4 mb-4">
-                    <div class="filter-sidebar">
-                        <div class="filter-title">
-                            <span>Filters</span>
-                            <a href="/products" class="small text-decoration-none">Clear All</a>
+<main class="dd-main">
+    <!-- Catalogue Header Band -->
+    <section class="dd-catalog-hero">
+        <div class="dd-container-full">
+            <p class="dd-eyebrow dd-muted mb-2">The Digital Den catalogue</p>
+            <h1 class="dd-catalog-title" id="catalogHeading">
+                <% if (selectedCategories && selectedCategories.length === 1) { %>
+                    <%= selectedCategories[0] %>
+                <% } else if (searchQuery) { %>
+                    Results for “<%= searchQuery %>”
+                <% } else { %>
+                    Find your next upgrade.
+                <% } %>
+            </h1>
+            <p class="dd-catalog-sub">
+                Laptops and accessories, with the details you need to choose your setup.
+            </p>
+        </div>
+    </section>
+
+    <section class="dd-container-full dd-catalog-body">
+        <!-- Single Category Filter Bar (clickable pills, live debounced filtering) -->
+        <div class="dd-cat-pills" id="categoryPills" aria-label="Category filters">
+            <button
+                type="button"
+                data-category=""
+                class="dd-pill <%= (!selectedCategories || selectedCategories.length === 0) ? 'is-active' : '' %>"
+            >
+                All categories
+            </button>
+            <% categories.forEach(category => {
+                const isSelected = selectedCategories && selectedCategories.includes(category);
+            %>
+                <button
+                    type="button"
+                    data-category="<%= category %>"
+                    class="dd-pill <%= isSelected ? 'is-active' : '' %>"
+                >
+                    <%= category %>
+                </button>
+            <% }) %>
+        </div>
+
+        <div class="dd-catalog-layout">
+            <% const hasInitialFilters = Boolean((searchQuery && searchQuery.trim()) || (selectedCategories && selectedCategories.length) || (selectedBrands && selectedBrands.length) || Number(priceMin) > Number(dbMinPrice) || Number(priceMax) < Number(dbMaxPrice)); %>
+            <!-- Filter Sidebar (Search, Brands, Price — no duplicate categories & no Apply button) -->
+            <aside class="dd-filter-sidebar" aria-label="Filter products">
+                <div class="dd-filter-head">
+                    <span class="dd-eyebrow">Filters</span>
+                    <button type="button" id="clearFiltersBtn" class="dd-clear-btn" <%= hasInitialFilters ? '' : 'hidden' %>>Clear All</button>
+                </div>
+
+                <form id="filterForm" action="/products" method="GET">
+                    <div class="dd-filter-group">
+                        <label for="catalogSearchInput" class="dd-filter-label">Search</label>
+                        <input
+                            id="catalogSearchInput"
+                            type="search"
+                            name="search"
+                            value="<%= searchQuery || '' %>"
+                            placeholder="Laptop, mouse, monitor…"
+                            class="dd-filter-input"
+                        >
+                    </div>
+
+                    <div class="dd-filter-group">
+                        <h2 class="dd-filter-label">Brands</h2>
+                        <div class="dd-check-list">
+                            <% brands.forEach(brand => { %>
+                                <label class="dd-check-item" for="brand-<%= brand %>">
+                                    <input
+                                        type="checkbox"
+                                        name="brand"
+                                        value="<%= brand %>"
+                                        id="brand-<%= brand %>"
+                                        <%= selectedBrands && selectedBrands.includes(brand) ? 'checked' : '' %>
+                                    >
+                                    <span><%= brand %></span>
+                                </label>
+                            <% }) %>
                         </div>
-                        <form id="filterForm" action="/products" method="GET">
-                            <div class="filter-group">
-                                <h5>Categories</h5>
-                                <% categories.forEach(category => { %>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="category" value="<%= category %>" id="cat-<%= category %>"
-                                            <%= selectedCategories && selectedCategories.includes(category) ? 'checked' : '' %>>
-                                        <label class="form-check-label" for="cat-<%= category %>"><%= category %></label>
-                                    </div>
-                                <% }) %>
+                    </div>
+
+                    <div class="dd-filter-group dd-filter-group-last">
+                        <h2 class="dd-filter-label">Price Range</h2>
+                        <div class="dd-price-ranges">
+                            <input type="range" class="form-range" min="<%= dbMinPrice %>" max="<%= dbMaxPrice %>" step="10" id="priceMin" name="priceMin" value="<%= priceMin %>">
+                            <input type="range" class="form-range" min="<%= dbMinPrice %>" max="<%= dbMaxPrice %>" step="10" id="priceMax" name="priceMax" value="<%= priceMax %>">
+                            <div class="dd-price-readout">
+                                <span id="priceMinValue">₹<%= Number(priceMin).toLocaleString('en-IN') %></span>
+                                <span id="priceMaxValue">₹<%= Number(priceMax).toLocaleString('en-IN') %></span>
                             </div>
-                            <div class="filter-divider"></div>
-                            <div class="filter-group">
-                                <h5>Price Range</h5>
-                                <div class="price-range-container">
-                                    <input type="range" class="form-range" min="<%= dbMinPrice %>" max="<%= dbMaxPrice %>" step="10" id="priceMin" name="priceMin" value="<%= priceMin %>">
-                                    <input type="range" class="form-range" min="<%= dbMinPrice %>" max="<%= dbMaxPrice %>" step="10" id="priceMax" name="priceMax" value="<%= priceMax %>">
-                                    <div class="price-range-values">
-                                        <span id="priceMinValue">₹<%= priceMin %></span>
-                                        <span id="priceMaxValue">₹<%= priceMax %></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="filter-divider"></div>
-                            <div class="filter-group">
-                                <h5>Brands</h5>
-                                <% brands.forEach(brand => { %>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="brand" value="<%= brand %>" id="brand-<%= brand %>"
-                                            <%= selectedBrands && selectedBrands.includes(brand) ? 'checked' : '' %>>
-                                        <label class="form-check-label" for="brand-<%= brand %>"><%= brand %></label>
-                                    </div>
-                                <% }) %>
-                            </div>
-                            <button type="submit" class="btn btn-primary w-100 apply-filters-btn">Apply Filters</button>
-                        </form>
+                        </div>
+                    </div>
+                </form>
+            </aside>
+
+            <!-- Product Grid Column -->
+            <div class="dd-catalog-results">
+                <div class="dd-results-toolbar">
+                    <p class="dd-results-count" id="resultsCount">
+                        <strong><%= products.length %></strong> <%= products.length === 1 ? 'product' : 'products' %>
+                    </p>
+
+                    <div class="dd-sort-wrap">
+                        <label for="sortSelect" class="dd-sort-label">Sort by</label>
+                        <select id="sortSelect" class="dd-sort-select" aria-label="Sort products">
+                            <option value="new-arrivals" <%= (!sortOption || sortOption === 'new-arrivals') ? 'selected' : '' %>>New Arrivals</option>
+                            <option value="price-low-to-high" <%= sortOption === 'price-low-to-high' ? 'selected' : '' %>>Price: Low to High</option>
+                            <option value="price-high-to-low" <%= sortOption === 'price-high-to-low' ? 'selected' : '' %>>Price: High to Low</option>
+                            <option value="title-asc" <%= sortOption === 'title-asc' ? 'selected' : '' %>>Name: A – Z</option>
+                            <option value="title-desc" <%= sortOption === 'title-desc' ? 'selected' : '' %>>Name: Z – A</option>
+                            <option value="rating" <%= sortOption === 'rating' ? 'selected' : '' %>>Best Rated</option>
+                        </select>
                     </div>
                 </div>
-                <!-- Product Listing -->
-                <div class="col-lg-9 col-md-8">
-                    <div class="row mb-4">
-                        <div class="col-12 d-flex justify-content-between align-items-center">
-                            <h4 class="mb-0">Our Products</h4>
-                            <div class="sort-dropdown">
-                                <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="sortDropdown" data-bs-toggle="dropdown">
-                                    Sort By: <span id="currentSort"><%= sortOption ? sortOption.replace('-', ' ') : 'Default' %></span>
-                                </button>
-                                <ul class="dropdown-menu" aria-labelledby="sortDropdown">
-                            
-                                    <li><a class="dropdown-item" href="?sort=price-low-to-high<%= searchQuery ? '&search=' + searchQuery : '' %> <%= filterQuery %>"> Price: Low to High</a></li>
-                                    <li><a class="dropdown-item" href="?sort=price-high-to-low<%= searchQuery ? '&search=' + searchQuery : '' %> <%= filterQuery %>"> Price: High to Low</a></li>
-                                    <li><a class="dropdown-item" href="?sort=title-asc<%= searchQuery ? '&search=' + searchQuery : '' %> <%= filterQuery %>">A - Z</a></li>
-                                    <li><a class="dropdown-item" href="?sort=title-desc<%= searchQuery ? '&search=' + searchQuery : '' %> <%= filterQuery %>">Z - A</a></li>
-                                    <li><a class="dropdown-item" href="?sort=rating<%= searchQuery ? '&search=' + searchQuery : '' %> <%= filterQuery %>">Average Ratings</a></li>
-                                    <li><a class="dropdown-item" href="?sort=new-arrivals<%= searchQuery ? '&search=' + searchQuery : '' %> <%= filterQuery %>">New Arrivals</a></li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                    <% if (products.length === 0) { %>
-                        <div class="no-products-message">
-                            <i class="fas fa-search"></i>
-                            <p>No products found matching your criteria.</p>
-                            <a href="/products" class="btn btn-outline-primary">View All Products</a>
+
+                <div class="dd-active-filters" id="activeFiltersContainer" aria-label="Active filters">
+                    <% if (searchQuery) { %>
+                        <span class="dd-active-chip">Search: <%= searchQuery %></span>
+                    <% } %>
+                    <% (selectedCategories || []).forEach(cat => { %>
+                        <span class="dd-active-chip">Category: <%= cat %></span>
+                    <% }) %>
+                    <% (selectedBrands || []).forEach(br => { %>
+                        <span class="dd-active-chip">Brand: <%= br %></span>
+                    <% }) %>
+                </div>
+
+                <div id="productsGridContainer">
+                    <% if (!products || products.length === 0) { %>
+                        <div class="dd-empty-state">
+                            <p class="dd-eyebrow dd-muted mb-2">No matches</p>
+                            <h2 class="mb-3">Nothing matches those filters.</h2>
+                            <p class="dd-muted mb-4">Try clearing a category, widening your price band, or browsing the full range.</p>
+                            <a href="/products" class="dd-btn dd-btn-primary">View All Products</a>
                         </div>
                     <% } else { %>
-                        <div class="product-grid">
-                            <% products.forEach(product => { %>                          
-                                <a href="/product/<%= product._id %>" class="product-link">
-                                    <div class="product-card">
-                                        <div class="image-container">
-                                            <% if (product.salePrice && product.salePrice > product.salePrice) { %>
-                                                <div class="discount-badge">
-                                                    -<%= Math.round(((product.salePrice - product.salePrice) / product.salePrice) * 100) %>%
+                        <div class="dd-catalog-grid">
+                            <% products.forEach(product => {
+                                const inWishlist = wishlist && wishlist.products.some(item => item.productId.toString() === product._id.toString());
+                                const savingPct = product.regularPrice > product.salePrice
+                                    ? Math.round(((product.regularPrice - product.salePrice) / product.regularPrice) * 100)
+                                    : 0;
+                                const ratingVal = parseFloat(product.rating) || 0;
+                            %>
+                                <article class="dd-product-card">
+                                    <a href="/product/<%= product._id %>" class="dd-product-link">
+                                        <div class="dd-product-media">
+                                            <% if (savingPct > 0) { %>
+                                                <div class="dd-badge-stack">
+                                                    <span class="dd-badge dd-badge-accent">-<%= savingPct %>%</span>
                                                 </div>
                                             <% } %>
-                                            <img src="<%= product.cardImage %>" alt="<%= product.productName %>">
-                                            <!-- Add Wishlist Button -->
-                                            <button class="wishlist-btn <%= wishlist && wishlist.products.some(item => item.productId.toString() === product._id.toString()) ? 'always-visible' : '' %>" 
-                                                    data-product-id="<%= product._id %>" 
-                                                    onclick=" toggleWishlist('<%= product._id %>', this,event)">
-                                                <i class="fa fa-heart <%= wishlist && wishlist.products.some(item => item.productId.toString() === product._id.toString()) ? 'fas text-danger' : 'far' %>"></i>
-                                            </button>
+                                            <img src="<%= product.cardImage %>" alt="<%= product.productName %>" loading="lazy">
                                         </div>
-                                        <div class="product-info">
-                                            <div class="product-category"><%= product.category.name %></div>
-                                            <h3 class="product-title"><%= product.productName %></h3>
-                                            <div class="ratings ">
-                                                <% let rating = parseFloat(product.rating); %>   
-                                                <img src="/images/user/icons/rating/rating-<%= (Math.round(rating * 2) / 2 ) * 10 %>.png" alt="<%= product.productName %>" style="width: 100px;"  >
-                                            </div>
-                                            <div class="price-container">
-                                                <span class="current-price">₹<%= product.salePrice.toFixed(2) %></span>
-                                                <% if (product.salePrice && product.salePrice > product.salePrice) { %>
-                                                    <span class="original-price">₹<%= product.salePrice %></span>
+                                        <div class="dd-product-body">
+                                            <p class="dd-product-brand"><%= product.brand?.brandName || product.category?.name || 'Digital Den' %></p>
+                                            <h3 class="dd-product-title"><%= product.productName %></h3>
+                                            <div class="dd-product-price-row">
+                                                <span class="dd-price-current">₹<%= Number(product.salePrice).toLocaleString('en-IN') %></span>
+                                                <% if (savingPct > 0) { %>
+                                                    <del class="dd-price-old">₹<%= Number(product.regularPrice).toLocaleString('en-IN') %></del>
+                                                    <span class="dd-price-save"><%= savingPct %>% off</span>
                                                 <% } %>
                                             </div>
+                                            <% if (ratingVal > 0) { %>
+                                                <p class="dd-product-rating">
+                                                    <i class="fas fa-star" aria-hidden="true"></i>
+                                                    <span><%= ratingVal.toFixed(1) %> / 5</span>
+                                                </p>
+                                            <% } %>
                                         </div>
-                                    </div>
-                                </a>
+                                    </a>
+                                    <button
+                                        type="button"
+                                        class="dd-wishlist-btn <%= inWishlist ? 'always-visible' : '' %>"
+                                        data-product-id="<%= product._id %>"
+                                        aria-label="Toggle wishlist for <%= product.productName %>"
+                                        onclick="toggleWishlist('<%= product._id %>', this, event)"
+                                    >
+                                        <i class="fa fa-heart <%= inWishlist ? 'fas text-danger' : 'far' %>" aria-hidden="true"></i>
+                                    </button>
+                                </article>
                             <% }) %>
                         </div>
                     <% } %>
@@ -118,79 +192,262 @@
             </div>
         </div>
     </section>
+</main>
 
-    <script>
+<script type="application/json" id="selectedCategoriesData"><%- JSON.stringify(selectedCategories || []) %></script>
+<script>
+    (function () {
+        const dbMin = Number("<%= dbMinPrice %>");
+        const dbMax = Number("<%= dbMaxPrice %>");
         const priceMin = document.getElementById('priceMin');
         const priceMax = document.getElementById('priceMax');
         const priceMinValue = document.getElementById('priceMinValue');
         const priceMaxValue = document.getElementById('priceMaxValue');
+        const searchInput = document.getElementById('catalogSearchInput');
+        const sortSelect = document.getElementById('sortSelect');
+        const filterForm = document.getElementById('filterForm');
+        const categoryPills = document.getElementById('categoryPills');
+        const clearBtn = document.getElementById('clearFiltersBtn');
+        const gridContainer = document.getElementById('productsGridContainer');
+        const resultsCount = document.getElementById('resultsCount');
+        const activeFiltersContainer = document.getElementById('activeFiltersContainer');
+        const catalogHeading = document.getElementById('catalogHeading');
 
+        let selectedCategories = JSON.parse(document.getElementById('selectedCategoriesData')?.textContent || '[]');
+        let debounceTimer = null;
+        let activeController = null;
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function buildQueryParams() {
+            const params = new URLSearchParams();
+            const searchTerm = searchInput ? searchInput.value.trim() : '';
+            if (searchTerm) params.set('search', searchTerm);
+
+            selectedCategories.forEach(cat => params.append('category', cat));
+
+            if (filterForm) {
+                filterForm.querySelectorAll('input[name="brand"]:checked').forEach(cb => {
+                    params.append('brand', cb.value);
+                });
+            }
+
+            if (priceMin && Number(priceMin.value) > dbMin) {
+                params.set('priceMin', priceMin.value);
+            }
+            if (priceMax && Number(priceMax.value) < dbMax) {
+                params.set('priceMax', priceMax.value);
+            }
+            if (sortSelect && sortSelect.value) {
+                params.set('sort', sortSelect.value);
+            }
+            return params;
+        }
+
+        function renderActiveChips(params) {
+            const chips = [];
+            const q = params.get('search');
+            const cats = params.getAll('category');
+            const brandsList = params.getAll('brand');
+            const hasPriceFilter = Boolean(params.get('priceMin') || params.get('priceMax'));
+            const hasActive = Boolean(q || cats.length > 0 || brandsList.length > 0 || hasPriceFilter);
+
+            if (clearBtn) {
+                clearBtn.hidden = !hasActive;
+            }
+
+            if (activeFiltersContainer) {
+                if (q) chips.push(`<span class="dd-active-chip">Search: ${escapeHtml(q)}</span>`);
+                cats.forEach(c => chips.push(`<span class="dd-active-chip">Category: ${escapeHtml(c)}</span>`));
+                brandsList.forEach(b => chips.push(`<span class="dd-active-chip">Brand: ${escapeHtml(b)}</span>`));
+                activeFiltersContainer.innerHTML = chips.join('');
+                activeFiltersContainer.hidden = chips.length === 0;
+            }
+
+            if (catalogHeading) {
+                if (cats.length === 1) catalogHeading.textContent = cats[0];
+                else if (q) catalogHeading.textContent = `Results for “${q}”`;
+                else catalogHeading.textContent = 'Find your next upgrade.';
+            }
+        }
+
+        function renderProducts(products, wishlistIds) {
+            const wishSet = new Set(wishlistIds || []);
+            if (resultsCount) {
+                resultsCount.innerHTML = `<strong>${products.length}</strong> ${products.length === 1 ? 'product' : 'products'}`;
+            }
+
+            if (!products || products.length === 0) {
+                gridContainer.innerHTML = `
+                    <div class="dd-empty-state">
+                        <p class="dd-eyebrow dd-muted mb-2">No matches</p>
+                        <h2 class="mb-3">Nothing matches those filters.</h2>
+                        <p class="dd-muted mb-4">Try clearing a category, widening your price band, or browsing the full range.</p>
+                        <button type="button" class="dd-btn dd-btn-primary" id="emptyResetBtn">View All Products</button>
+                    </div>
+                `;
+                document.getElementById('emptyResetBtn')?.addEventListener('click', resetAllFilters);
+                return;
+            }
+
+            const cardsHtml = products.map(product => {
+                const inWish = wishSet.has(String(product._id));
+                const reg = Number(product.regularPrice) || 0;
+                const sale = Number(product.salePrice) || 0;
+                const savingPct = reg > sale ? Math.round(((reg - sale) / reg) * 100) : 0;
+                const ratingVal = parseFloat(product.rating) || 0;
+                const brandLabel = product.brand?.brandName || product.category?.name || 'Digital Den';
+
+                return `
+                    <article class="dd-product-card">
+                        <a href="/product/${escapeHtml(product._id)}" class="dd-product-link">
+                            <div class="dd-product-media">
+                                ${savingPct > 0 ? `<div class="dd-badge-stack"><span class="dd-badge dd-badge-accent">-${savingPct}%</span></div>` : ''}
+                                <img src="${escapeHtml(product.cardImage)}" alt="${escapeHtml(product.productName)}" loading="lazy">
+                            </div>
+                            <div class="dd-product-body">
+                                <p class="dd-product-brand">${escapeHtml(brandLabel)}</p>
+                                <h3 class="dd-product-title">${escapeHtml(product.productName)}</h3>
+                                <div class="dd-product-price-row">
+                                    <span class="dd-price-current">₹${sale.toLocaleString('en-IN')}</span>
+                                    ${savingPct > 0 ? `<del class="dd-price-old">₹${reg.toLocaleString('en-IN')}</del><span class="dd-price-save">${savingPct}% off</span>` : ''}
+                                </div>
+                                ${ratingVal > 0 ? `<p class="dd-product-rating"><i class="fas fa-star" aria-hidden="true"></i><span>${ratingVal.toFixed(1)} / 5</span></p>` : ''}
+                            </div>
+                        </a>
+                        <button
+                            type="button"
+                            class="dd-wishlist-btn ${inWish ? 'always-visible' : ''}"
+                            data-product-id="${escapeHtml(product._id)}"
+                            aria-label="Toggle wishlist for ${escapeHtml(product.productName)}"
+                            onclick="toggleWishlist('${escapeHtml(product._id)}', this, event)"
+                        >
+                            <i class="fa fa-heart ${inWish ? 'fas text-danger' : 'far'}" aria-hidden="true"></i>
+                        </button>
+                    </article>
+                `;
+            }).join('');
+
+            gridContainer.innerHTML = `<div class="dd-catalog-grid">${cardsHtml}</div>`;
+        }
+
+        async function fetchFilteredProducts() {
+            const params = buildQueryParams();
+            const qs = params.toString();
+            const nextUrl = qs ? `/products?${qs}` : '/products';
+            window.history.replaceState({}, '', nextUrl);
+            renderActiveChips(params);
+
+            if (activeController) activeController.abort();
+            activeController = new AbortController();
+
+            gridContainer.classList.add('is-loading');
+            try {
+                const res = await fetch(`/api/products${qs ? '?' + qs : ''}`, {
+                    signal: activeController.signal
+                });
+                const data = await res.json();
+                if (data.success) {
+                    renderProducts(data.products || [], data.wishlistIds || []);
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    console.error('Live filter failed:', err);
+                }
+            } finally {
+                gridContainer.classList.remove('is-loading');
+            }
+        }
+
+        function scheduleFilter(delay = 280) {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(fetchFilteredProducts, delay);
+        }
+
+        function resetAllFilters() {
+            selectedCategories = [];
+            categoryPills?.querySelectorAll('.dd-pill').forEach(btn => {
+                btn.classList.toggle('is-active', btn.dataset.category === '');
+            });
+            if (searchInput) searchInput.value = '';
+            filterForm?.querySelectorAll('input[name="brand"]').forEach(cb => { cb.checked = false; });
+            if (priceMin && priceMax) {
+                priceMin.value = dbMin;
+                priceMax.value = dbMax;
+                priceMinValue.textContent = `₹${dbMin.toLocaleString('en-IN')}`;
+                priceMaxValue.textContent = `₹${dbMax.toLocaleString('en-IN')}`;
+            }
+            if (sortSelect) sortSelect.value = 'new-arrivals';
+            scheduleFilter(0);
+        }
+
+        // Category pills (single source of truth for categories)
+        categoryPills?.addEventListener('click', (e) => {
+            const btn = e.target.closest('.dd-pill');
+            if (!btn) return;
+            const cat = btn.dataset.category || '';
+            if (!cat) {
+                selectedCategories = [];
+            } else if (selectedCategories.includes(cat)) {
+                selectedCategories = selectedCategories.filter(c => c !== cat);
+            } else {
+                selectedCategories = [...selectedCategories, cat];
+            }
+            categoryPills.querySelectorAll('.dd-pill').forEach(pill => {
+                const pCat = pill.dataset.category || '';
+                const active = pCat === '' ? selectedCategories.length === 0 : selectedCategories.includes(pCat);
+                pill.classList.toggle('is-active', active);
+            });
+            scheduleFilter(60);
+        });
+
+        // Search input debounced
+        searchInput?.addEventListener('input', () => scheduleFilter(300));
+        filterForm?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            scheduleFilter(0);
+        });
+
+        // Brand checkboxes debounced
+        filterForm?.querySelectorAll('input[name="brand"]').forEach(cb => {
+            cb.addEventListener('change', () => scheduleFilter(120));
+        });
+
+        // Price sliders debounced
         if (priceMin && priceMax) {
             priceMin.addEventListener('input', () => {
                 if (Number(priceMin.value) > Number(priceMax.value)) {
                     priceMin.value = priceMax.value;
                 }
-                priceMinValue.textContent = `₹${priceMin.value}`;
+                priceMinValue.textContent = `₹${Number(priceMin.value).toLocaleString('en-IN')}`;
+                scheduleFilter(250);
             });
 
             priceMax.addEventListener('input', () => {
                 if (Number(priceMax.value) < Number(priceMin.value)) {
                     priceMax.value = priceMin.value;
                 }
-                priceMaxValue.textContent = `₹${priceMax.value}`;
+                priceMaxValue.textContent = `₹${Number(priceMax.value).toLocaleString('en-IN')}`;
+                scheduleFilter(250);
             });
         }
 
-        // Filter form submission
-        const filterForm = document.getElementById('filterForm');
-        if (filterForm) {
-            filterForm.addEventListener('submit', function(e) {
-                e.preventDefault();
-                
-                // Get all form data
-                const formData = new FormData(filterForm);
-                const params = new URLSearchParams();
-                
-                // Handle multiple checkboxes for category and brand
-                const categories = formData.getAll('category');
-                const brands = formData.getAll('brand');
-                
-                // Add each category as a separate URL parameter
-                categories.forEach(category => {
-                    params.append('category', category);
-                });
-                
-                // Add each brand as a separate URL parameter
-                brands.forEach(brand => {
-                    params.append('brand', brand);
-                });
-                
-                // Add price parameters
-                if (formData.get('priceMin')) params.append('priceMin', formData.get('priceMin'));
-                if (formData.get('priceMax')) params.append('priceMax', formData.get('priceMax'));
-                
-                // Get current sort option if it exists in URL
-                const currentUrl = new URL(window.location.href);
-                if (currentUrl.searchParams.get('sort')) {
-                    params.append('sort', currentUrl.searchParams.get('sort'));
-                }
-                
-                // Add search query if it exists
-                if (currentUrl.searchParams.get('search')) {
-                    params.append('search', currentUrl.searchParams.get('search'));
-                }
-                
-                const queryString = params.toString();
-                console.log("Query params:", queryString);
-                
-                // Navigate to the filtered page
-                window.location.href = `/products?${queryString}`;
-            });
-        }
-    </script>
-<script src="/script/user/user.js"></script>      
+        // Sort select
+        sortSelect?.addEventListener('change', () => scheduleFilter(50));
+
+        // Clear all
+        clearBtn?.addEventListener('click', resetAllFilters);
+    })();
+</script>
+<script src="/script/user/user.js"></script>
 <% if (locals.showBlockedNotification) { %>
     <%- include("../../views/partial/user/blockedNotification") %>
 <% } %>
-
 <%- include ("../../views/partial/user/footer") %>

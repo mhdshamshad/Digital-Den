@@ -1,67 +1,120 @@
 <%- include('../partial/user/header') %>
-    <style>
-        .main-section{
-            font-family: 'Arial', sans-serif;
-            color: #343a40;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin:  10% 0;
-            text-align: center;
-        
-            
-        }
-        .error-container {
-            background-color: white;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            padding: 40px;
-            max-width: 500px;
-            width: 100%;
-        }
-        
-        .error-icon {
-            font-size: 60px;
-            margin-bottom: 20px;
-            color: #dc3545;
-        }
-        
-        h1 {
-            margin-bottom: 20px;
-            color: #dc3545;
-        }
-        
-        p {
-            margin-bottom: 30px;
-            line-height: 1.6;
-            color: #6c757d;
-        }
-        
-        .home-button {
-            display: inline-block;
-            background-color: #007bff;
-            color: white;
-            padding: 12px 24px;
-            border-radius: 4px;
-            text-decoration: none;
-            font-weight: bold;
-            transition: background-color 0.3s;
-        }
-        
-        .home-button:hover {
-            background-color: #0069d9;
-        }
-    </style>
-    <div class="container p-5">
-        <div class="main-container">
-            <div class="main-section">
-                <div class="error-container">
-                    <div class="error-icon">⚠️</div>
-                    <h1>Oops! <%= statusCode || 404 %></h1>
-                    <p><%= errorMessage || "We're sorry, but we encountered an error while processing your request. Please try again later or contact support if the problem persists." %> </p>
-                    <a href="/" class="home-button">Return to Home Page</a>
-                </div> 
-            </div>
+<%
+    const safeStatus = (typeof statusCode !== 'undefined' && statusCode) ? statusCode : 404;
+    const isNotFound = Number(safeStatus) === 404;
+    const safeMessage = (typeof errorMessage !== 'undefined' && errorMessage)
+        ? errorMessage
+        : (isNotFound
+            ? "The page you're looking for may have been moved, renamed, or no longer exists."
+            : "We encountered an unexpected error while processing your request. Please try again shortly.");
+%>
+
+<style>
+    .dd-status-shell {
+        min-height: calc(100vh - 220px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4rem 1.25rem;
+    }
+
+    .dd-status-card {
+        width: 100%;
+        max-width: 560px;
+        background-color: hsl(var(--dd-card));
+        border: 1px solid hsl(var(--dd-border));
+        border-radius: 12px;
+        padding: 3rem 2.25rem;
+        text-align: center;
+        box-shadow: 0 12px 36px rgba(15, 23, 42, 0.06);
+    }
+
+    .dd-status-icon {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 1.25rem;
+        border-radius: 12px;
+        background-color: hsl(var(--dd-secondary));
+        color: hsl(var(--dd-fg));
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+    }
+
+    .dd-status-code {
+        font-family: var(--dd-font-display);
+        font-size: clamp(3rem, 7vw, 4.5rem);
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.04em;
+        color: hsl(var(--dd-fg));
+        margin: 0.35rem 0 0.75rem;
+    }
+
+    .dd-status-title {
+        font-family: var(--dd-font-display);
+        font-size: 1.4rem;
+        font-weight: 500;
+        color: hsl(var(--dd-fg));
+        margin-bottom: 0.75rem;
+    }
+
+    .dd-status-desc {
+        color: hsl(var(--dd-muted-fg));
+        font-size: 0.95rem;
+        line-height: 1.65;
+        max-width: 420px;
+        margin: 0 auto 2rem;
+    }
+
+    .dd-status-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.75rem;
+    }
+
+    .dd-status-help {
+        margin-top: 1.75rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid hsl(var(--dd-border));
+        font-size: 0.85rem;
+        color: hsl(var(--dd-muted-fg));
+    }
+
+    .dd-status-help a {
+        color: hsl(var(--dd-fg));
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+</style>
+
+<main class="dd-status-shell">
+    <section class="dd-status-card" aria-labelledby="statusTitle">
+        <div class="dd-status-icon" aria-hidden="true">
+            <i class="fa-solid <%= isNotFound ? 'fa-compass' : 'fa-triangle-exclamation' %>"></i>
         </div>
-    </div>
+        <p class="dd-eyebrow dd-muted mb-1">Error <%= safeStatus %></p>
+        <div class="dd-status-code"><%= safeStatus %></div>
+        <h1 class="dd-status-title" id="statusTitle">
+            <%= isNotFound ? 'Page not found' : 'Something went wrong' %>
+        </h1>
+        <p class="dd-status-desc"><%= safeMessage %></p>
+        <div class="dd-status-actions">
+            <a href="/" class="dd-btn dd-btn-primary">
+                <i class="fa-solid fa-house" aria-hidden="true"></i>
+                <span>Return Home</span>
+            </a>
+            <a href="/products" class="dd-btn dd-btn-outline">
+                <i class="fa-solid fa-store" aria-hidden="true"></i>
+                <span>Browse Shop</span>
+            </a>
+        </div>
+        <p class="dd-status-help mb-0">
+            Need help finding something? <a href="/contactUs">Contact Support</a>
+        </p>
+    </section>
+</main>
+
 <%- include('../partial/user/footer') %>

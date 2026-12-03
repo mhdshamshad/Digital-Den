@@ -123,8 +123,8 @@
                                 <div class="phone-setting">
                                     <div class="row g-3">
                                         <div class="col-12 col-md-6">
-                                            <label class="form-label">Phone </label>
-                                            <input type="tel" class="form-control" name="phone" placeholder="<%= user.phone || "N/A" %>">
+                                            <label for="phoneInput" class="form-label">Phone</label>
+                                            <input type="tel" class="form-control" id="phoneInput" name="phone" maxlength="10" inputmode="numeric" pattern="[6-9][0-9]{9}" placeholder="<%= user.phone || 'Enter 10-digit mobile number' %>">
                                             <div class="invalid-feedback"></div>
                                             <div class="info-text">Note: Phone OTP will be sent to your email (<%= user.email %>) if you update this field.</div>
                                         </div>      
@@ -140,7 +140,7 @@
                         </div>
                         <div class="text-end">
                             <a href="/profile" class="btn btn-secondary me-2">Cancel</a>
-                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                            <button type="submit" id="saveProfileBtn" class="btn btn-primary">Save Changes</button>
                         </div>
                     </form>
                 </div>
@@ -253,50 +253,60 @@
           e.preventDefault();
           e.stopPropagation();
           clearErrors(editProfileForm);
-    
-          // Prepare FormData
+
           const formData = new FormData(editProfileForm);
-          formData.append('removePhoto', isPhotoRemoved.toString()); // Ensure boolean is sent as string
-    
-          // Client-side validation
+          formData.append('removePhoto', isPhotoRemoved.toString());
+
           const jsonData = Object.fromEntries(formData);
           Object.keys(jsonData).forEach(key => {
             if (typeof jsonData[key] === 'string') {
               jsonData[key] = jsonData[key].trim();
             }
           });
-    
-          try {
-            const url = isPhoneOtpSent ? '/verify-phone-otp' : '/update-profile';
-            const processingSwal = showProcessingSwal('Processing...', 'Please wait while we update your profile');
-    
-            const response = await fetch(url, {
-              method: 'POST',
-              body: formData,
-            });
-    
-            const data = await response.json();
-            await processingSwal.close();
-    
-            if (!response.ok || !data.success) {
-              displayFormErrors(editProfileForm, data.errors);
-              await showSwal('error', 'Error', data.message || 'Profile update failed', 1500);
+
+          if (jsonData.phone) {
+            if (!/^\d{10}$/.test(jsonData.phone)) {
+              displayFormErrors(editProfileForm, { phone: 'Phone number must be exactly 10 digits' });
               return;
             }
-    
-            if (!isPhoneOtpSent && jsonData.phone && jsonData.phone !== '<%= user.phone || "" %>') {
-              document.getElementById('phoneOtpField').style.display = 'block';
-              isPhoneOtpSent = true;
-              await showSwal('success', 'OTP Sent', 'Please check your email for the phone verification OTP', 1000);
-            } else {
-              await showSwal('success', 'Success', 'Profile updated successfully', 500);
-              window.location.href = '/profile';
+            if (!/^[6-9]\d{9}$/.test(jsonData.phone)) {
+              displayFormErrors(editProfileForm, { phone: 'Phone number must be a valid 10-digit mobile number starting with 6, 7, 8, or 9' });
+              return;
             }
-          } catch (error) {
-            console.error('Profile update error:', error);
-            Swal.close();
-            await showSwal('error', 'Error', 'Something went wrong: ' + error.message, 1500);
           }
+
+          const saveBtn = document.getElementById('saveProfileBtn');
+          const runLock = window.ddLockButton || ((_, fn) => fn());
+
+          await runLock(saveBtn, async () => {
+            try {
+              const url = isPhoneOtpSent ? '/verify-phone-otp' : '/update-profile';
+              const response = await fetch(url, {
+                method: 'POST',
+                body: formData,
+              });
+
+              const data = await response.json();
+
+              if (!response.ok || !data.success) {
+                displayFormErrors(editProfileForm, data.errors);
+                await showSwal('error', 'Error', data.message || 'Profile update failed', 1500);
+                return;
+              }
+
+              if (!isPhoneOtpSent && jsonData.phone && jsonData.phone !== '<%= user.phone || "" %>') {
+                document.getElementById('phoneOtpField').style.display = 'block';
+                isPhoneOtpSent = true;
+                await showSwal('success', 'OTP Sent', 'Please check your email for the phone verification OTP', 1200);
+              } else {
+                await showSwal('success', 'Success', 'Profile updated successfully', 700);
+                window.location.href = '/profile';
+              }
+            } catch (error) {
+              console.error('Profile update error:', error);
+              await showSwal('error', 'Error', 'Something went wrong: ' + error.message, 1500);
+            }
+          }, isPhoneOtpSent ? 'Verifying...' : 'Saving...');
         });
       } 
     });

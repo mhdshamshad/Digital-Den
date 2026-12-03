@@ -211,7 +211,7 @@
         'Pending': ['Processing', 'Cancelled'],
         'Processing': ['Shipped', 'Cancelled'],
         'Shipped': ['Out for Delivery', 'Cancelled'],
-        'Out for Delivery': ['Delivered'],
+        'Out for Delivery': ['Delivered', 'Cancelled'],
         'Delivered': ['Return Request'],
         'Returned': [],
         'Cancelled': [],
@@ -319,7 +319,7 @@
                     ordersTableBody.insertAdjacentHTML('beforeend', row);
                 });
             } else {
-                ordersTableBody.innerHTML = '<tr><td colspan="8" class="text-center py-4">No orders found</td></tr>';
+                ordersTableBody.innerHTML = '<tr><td colspan="9" class="text-center py-4">No orders found</td></tr>';
             }
 
             const paginationSection = document.getElementById('paginationSection');
@@ -367,107 +367,148 @@
                 });
             }
 
-            attachEventListeners();
         } catch (error) {
             console.error('Error fetching orders:', error);
             Swal.fire({ icon: 'error', title: 'Error', text: error.message || 'Failed to load orders' });
         }
     }
 
-    function attachEventListeners() {
-        // View Order Details
-        document.querySelectorAll('.view-order-btn').forEach(btn => {
-            btn.removeEventListener('click', handleViewOrder); 
-            btn.addEventListener('click', handleViewOrder);
+    let currentOrderId = '';
+    let currentReturnId = '';
+    let orderListenersInitialized = false;
+
+    function initOrderListeners() {
+        if (orderListenersInitialized) return;
+        orderListenersInitialized = true;
+
+        const ordersTableBody = document.getElementById('ordersTableBody');
+        const statusModal = document.getElementById('statusModal');
+        const statusSelect = document.getElementById('newStatus');
+        const confirmStatusBtn = document.getElementById('confirmStatus');
+        const processReturnBtn = document.getElementById('processReturnBtn');
+
+        // Single delegated handler on table body prevents duplicate listeners across reloads
+        ordersTableBody.addEventListener('click', (event) => {
+            const viewBtn = event.target.closest('.view-order-btn');
+            if (viewBtn) {
+                handleViewOrder.call(viewBtn);
+                return;
+            }
+
+            const returnBtn = event.target.closest('.return-request-btn');
+            if (returnBtn) {
+                handleOpenReturnModal(returnBtn);
+            }
         });
 
-        // Status Change
-        const statusModal = document.getElementById('statusModal');
-        let currentOrderId = '';
-
-        //  statusModal 
         statusModal.addEventListener('show.bs.modal', (event) => {
             const button = event.relatedTarget;
-            currentOrderId = button.getAttribute('data-id');
-            const currentStatus = button.getAttribute('data-status');
-            document.getElementById('statusMessage').textContent = 
+            currentOrderId = button ? (button.getAttribute('data-id') || '').trim() : '';
+            const currentStatus = button ? (button.getAttribute('data-status') || '').trim() : '';
+
+            document.getElementById('statusMessage').textContent =
                 `Are you sure you want to change the status of order #${currentOrderId} from ${currentStatus}?`;
 
-            const statusSelect = document.getElementById('newStatus');
+            statusSelect.dataset.currentStatus = currentStatus;
             statusSelect.value = currentStatus;
 
-            // Get all status options
             const statusOptions = statusSelect.querySelectorAll('option');
-            
-            // Reset styles and attributes
             statusOptions.forEach(option => {
-                option.disabled = true; 
-                option.setAttribute('data-enabled', 'false'); 
+                option.disabled = true;
+                option.setAttribute('data-enabled', 'false');
             });
 
-            // Enable only the valid transitions
             const allowedStatuses = validTransitions[currentStatus] || [];
+            let firstAllowed = '';
             statusOptions.forEach(option => {
                 const optionValue = option.value;
-                // Enable valid transitions and the current status (for display)
                 if (allowedStatuses.includes(optionValue)) {
                     option.disabled = false;
                     option.setAttribute('data-enabled', 'true');
+                    if (!firstAllowed) firstAllowed = optionValue;
                 }
-                // Explicitly disable the current status to prevent selecting it
                 if (optionValue === currentStatus) {
                     option.disabled = true;
                     option.setAttribute('data-enabled', 'false');
                 }
             });
-        });
-        
-        document.getElementById('confirmStatus').addEventListener('click', async () => {
-            const newStatus = document.getElementById('newStatus').value;
-            try {
-                const response = await fetch(`/admin/orders/update-status/${currentOrderId}`, {
-                    method: 'PATCH',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    body: JSON.stringify({ status: newStatus }),
-                });
-                const data = await response.json();
 
-                if (data.success) {
-                    const button = document.querySelector(`.status-btn[data-id="${currentOrderId}"]`);
-                    const statusText = button.querySelector('.status-text');
-                    statusText.textContent = newStatus;
-                    button.classList.remove(...button.classList);
-                    button.classList.add('btn', 'btn-sm', 'status-btn', getStatusColorClass(newStatus), 'text-white');
-                    bootstrap.Modal.getInstance(statusModal).hide();
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Status Updated',
-                        text: data.message,
-                        timer: 2000,
-                    }).then(() => fetchOrders());
-                } else {
-                    throw new Error(data.message);
-                }
-            } catch (error) {
-                Swal.fire({ icon: 'error', title: 'Error', text: error.message || 'Failed to update status' });
+            if (firstAllowed) {
+                statusSelect.value = firstAllowed;
             }
+            confirmStatusBtn.disabled = !currentOrderId || !firstAllowed;
         });
-        
 
-        
-        let currentReturnId = '';
-        document.querySelectorAll('.return-request-btn').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const orderId = btn.getAttribute('data-order-id');
-                currentReturnId = btn.getAttribute('data-return-id');
+        statusSelect.addEventListener('change', () => {
+            const currentStatus = statusSelect.dataset.currentStatus || '';
+            const selectedOption = statusSelect.options[statusSelect.selectedIndex];
+            const isAllowed = selectedOption && !selectedOption.disabled && statusSelect.value !== currentStatus;
+            confirmStatusBtn.disabled = !currentOrderId || !isAllowed;
+        });
+
+        statusModal.addEventListener('hidden.bs.modal', () => {
+            currentOrderId = '';
+        });
+
+        confirmStatusBtn.addEventListener('click', async () => {
+            const orderIdToUpdate = currentOrderId;
+            const newStatus = statusSelect.value;
+
+            if (!orderIdToUpdate) {
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Order ID is missing. Please reopen the status dialog.' });
+                return;
+            }
+
+            const runLock = window.ddLockButton || ((_, fn) => fn());
+            await runLock(confirmStatusBtn, async () => {
                 try {
-                    const response = await fetch(`/admin/orders/details/${orderId}`);
-                    if (!response.ok) throw new Error('Failed to fetch order details');
-                    const { success, order, customerStats } = await response.json();
-                    if (!success) throw new Error('Invalid response structure');
+                    const response = await fetch(`/admin/orders/update-status/${encodeURIComponent(orderIdToUpdate)}`, {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify({ status: newStatus }),
+                    });
+                    const data = await response.json();
+
+                    if (response.ok && data.success) {
+                        const button = document.querySelector(`.status-btn[data-id="${CSS.escape(orderIdToUpdate)}"]`);
+                        if (button) {
+                            const statusText = button.querySelector('.status-text');
+                            if (statusText) statusText.textContent = newStatus;
+                            button.classList.remove(...button.classList);
+                            button.classList.add('btn', 'btn-sm', 'status-btn', getStatusColorClass(newStatus), 'text-white');
+                            button.setAttribute('data-status', newStatus);
+                        }
+                        bootstrap.Modal.getInstance(statusModal)?.hide();
+                        fetchOrders();
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Status Updated',
+                            text: data.message,
+                            timer: 900,
+                            showConfirmButton: false
+                        });
+                    } else {
+                        throw new Error(data.message || 'Failed to update status');
+                    }
+                } catch (error) {
+                    Swal.fire({ icon: 'error', title: 'Error', text: error.message || 'Failed to update status' });
+                }
+            }, 'Updating...');
+        });
+
+        processReturnBtn.addEventListener('click', handleProcessReturn);
+    }
+    async function handleOpenReturnModal(btn) {
+        const orderId = (btn.getAttribute('data-order-id') || '').trim();
+        currentReturnId = (btn.getAttribute('data-return-id') || '').trim();
+        try {
+            const response = await fetch(`/admin/orders/details/${encodeURIComponent(orderId)}`);
+            if (!response.ok) throw new Error('Failed to fetch order details');
+            const { success, order, customerStats } = await response.json();
+            if (!success) throw new Error('Invalid response structure');
                     
                     document.getElementById('returnRequestBody').innerHTML = `
                         <div class="row mb-4">
@@ -592,57 +633,51 @@
                         ` : ''}
 
                     `;
-                    const returnModal = new bootstrap.Modal(document.getElementById('returnRequestModal'));
-                    returnModal.show();
-                } catch (error) {
-                    Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to load return request details' });
-                }
-            });
-        });
+            const returnModal = new bootstrap.Modal(document.getElementById('returnRequestModal'));
+            returnModal.show();
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to load return request details' });
+        }
+    }
 
-        document.getElementById('processReturnBtn').addEventListener('click', async () => {
-            if (!currentReturnId) {
-                Swal.fire({ icon: 'error', title: 'Error', text: 'No return request selected' });
-                return;
-            }
-            const returnStatus = document.getElementById('returnStatus').value;
+    async function handleProcessReturn() {
+        if (!currentReturnId) {
+            Swal.fire({ icon: 'error', title: 'Error', text: 'No return request selected' });
+            return;
+        }
+        const returnStatus = document.getElementById('returnStatus').value;
+        const processReturnBtn = document.getElementById('processReturnBtn');
+        const runLock = window.ddLockButton || ((_, fn) => fn());
 
-            Swal.fire({
-                title: 'Processing...',
-                text: 'Sending email notification to customer',
-                allowOutsideClick: false,
-                allowEscapeKey: false,
-                didOpen: () => {
-                    Swal.showLoading();
-                }
-            });
-            
+        await runLock(processReturnBtn, async () => {
             try {
-                const response = await fetch(`/admin/orders/return/${currentReturnId}`, {
+                const response = await fetch(`/admin/orders/return/${encodeURIComponent(currentReturnId)}`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
                     body: JSON.stringify({ returnStatus }),
                 });
                 const data = await response.json();
-                if (data.success) {
+                if (response.ok && data.success) {
                     const returnModal = document.getElementById('returnRequestModal');
-                    const modalInstance = bootstrap.Modal.getInstance(returnModal);
-                    modalInstance.hide();
-
-                    returnModal.addEventListener('hidden.bs.modal', function hideListener() {
-                        returnModal.removeEventListener('hidden.bs.modal', hideListener);
-                        Swal.fire({
-                            icon: returnStatus === 'approved' ? 'success' : 'info',
-                            title: 'Return Request Processed',
-                            text: `The return request has been ${returnStatus} successfully.`,
-                        }).then(() => fetchOrders());
-                    }, { once: true });
-
-                } else throw new Error(data.message || 'Failed to process return request');
+                    bootstrap.Modal.getInstance(returnModal)?.hide();
+                    fetchOrders();
+                    Swal.fire({
+                        icon: returnStatus === 'approved' ? 'success' : 'info',
+                        title: 'Return Request Processed',
+                        text: `The return request has been ${returnStatus} successfully.`,
+                        timer: 1000,
+                        showConfirmButton: false
+                    });
+                } else {
+                    throw new Error(data.message || 'Failed to process return request');
+                }
             } catch (error) {
                 Swal.fire({ icon: 'error', title: 'Error', text: error.message || 'Server error' });
             }
-        });
+        }, 'Processing...');
     }
 
     async function handleViewOrder() {
@@ -814,6 +849,7 @@
             });
         }
 
+        initOrderListeners();
         fetchOrders();
     });
 </script>

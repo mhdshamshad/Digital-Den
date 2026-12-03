@@ -44,48 +44,54 @@ document.addEventListener("DOMContentLoaded", ()=> {
         const formData = {
             email,
             password
-        }
+        };
 
-        $.ajax({
-            url:"/signin",
-            type:"POST",
-            data:JSON.stringify(formData),
-            contentType:"application/json",
-            dataType:"json",
-            success:function (response){
-                if(response.success) {
-                    Swal.fire({
-                        icon:'success',
-                        title:"success!",
-                        text:response.message || "Login successful",
-                        timer:1000,
-                        showConfirmButton:false
-                    }).then(()=>{
-                        history.replaceState(null,"",response.redirectUrl);
-                        window.location.replace(response.redirectUrl);
-                    });
-                }else {
-                    Swal.fire({
-                        icon:"error",
-                        title:"Login Failed",
-                        text:response.message
-                    });
-                }
-            },
-            error:(xhr) =>{
-                console.log("Error:",xhr);
-                let errorMessage = "Something went wrong";
+        const signinBtn = document.getElementById("signin-btn");
+        const runLock = window.ddLockButton || ((_, fn) => fn());
 
-                if(xhr.responseJSON && xhr.responseJSON.message){
-                    errorMessage = xhr.responseJSON.message;
+        runLock(signinBtn, () => new Promise((resolve) => {
+            $.ajax({
+                url: "/signin",
+                type: "POST",
+                data: JSON.stringify(formData),
+                contentType: "application/json",
+                dataType: "json",
+                success: function (response) {
+                    if (response.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: "Success!",
+                            text: response.message || "Login successful",
+                            timer: 1000,
+                            showConfirmButton: false
+                        }).then(() => {
+                            history.replaceState(null, "", response.redirectUrl);
+                            window.location.replace(response.redirectUrl);
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Login Failed",
+                            text: response.message
+                        });
+                    }
+                    resolve();
+                },
+                error: (xhr) => {
+                    console.log("Error:", xhr);
+                    let errorMessage = "Something went wrong";
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errorMessage = xhr.responseJSON.message;
+                    }
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Login Failed',
+                        text: errorMessage
+                    });
+                    resolve();
                 }
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Login Failed',
-                    text: errorMessage
-                });
-            }
-        })
+            });
+        }), "Signing in...");
 
         
     })

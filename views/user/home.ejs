@@ -1,223 +1,348 @@
 <%- include ("../../views/partial/user/header") %>
 <link rel="stylesheet" href="/style/user/home.css">
 
-<div class="home">
-    <!-- Banner Section -->
-    <div class="container slider-container">
-        <div class="row align-items-center">
-            <div class="col-md-6">
-                <h2>Get Discount up to 100%</h2>
-                <h1>Make Life Better With Laptop</h1>
-                <p>Discover your new world and enjoy happy moments with Asus Poco X23GM.</p>
-                <a href="/products">
-                    <button class="btn btn-primary">Browse More</button>
+<main class="dd-main">
+    <!-- Hero Section -->
+    <section class="dd-hero">
+        <img
+            src="/images/user/editorial/hero.jpg"
+            alt="Laptop workspace"
+            fetchpriority="high"
+            class="dd-hero-bg"
+        >
+        <div class="dd-hero-scrim" aria-hidden="true"></div>
+        <div class="dd-container-full dd-hero-content">
+            <p class="dd-eyebrow dd-hero-eyebrow">Digital Den / Work. Play. Create.</p>
+            <h1 class="dd-hero-title">
+                Serious machines.<br>Room to play.
+            </h1>
+            <p class="dd-hero-subtitle">
+                Find a laptop for your working day and your next great idea.
+                Complete the setup with accessories that earn their place.
+            </p>
+            <div class="dd-hero-actions">
+                <a href="/products" class="dd-btn dd-btn-accent">
+                    Shop the range <i class="fas fa-arrow-right" aria-hidden="true"></i>
                 </a>
-                
-            </div>
-            <div class="col-md-6">
-                <img src="/images/user/products/banner1.png" alt="Laptop" class="img-fluid">
-            </div>
-        </div>
-    </div>
-
-    <!-- Categories Section -->
-    <div class="container">
-        <section class="categories-section">
-            <h2>Shop By Categories</h2>
-            <div class="carousel-container">
-                <button id="prevBtn" class="carousel-button disabled" onclick="scrollCategories(-1)">
-                    <i class="fa fa-chevron-left"></i>
-                </button>
-                <button id="nextBtn" class="carousel-button active" onclick="scrollCategories(1)">
-                    <i class="fa fa-chevron-right"></i>
-                </button>
-            </div>
-            <div class="categories-wrapper" id="categoriesWrapper" onscroll="updateButtons()">
-                <ul class="categories-list">
-                    <li><a href="/products?category=Headset"><i class="fa fa-headphones"></i> Headphone</a></li>
-                    <li><a href="/products?category=Laptop"><i class="fa fa-laptop"></i> Laptops</a></li>
-                    <li><a href="/products?category=Speaker"><i class="fa fa-volume-up"></i> Speaker</a></li>
-                    <li><a href="/products?category=Headset"><i class="fa fa-headphones"></i> Headphone</a></li>
-                    <li><a href="/products?category=Mouse"><i class="fa fa-mouse"></i> Mouse</a></li>
-                    <li><a href="/products?category=Keyboard"><i class="fa fa-keyboard"></i> Keyboard</a></li>
-                    <li><a href="/products?category=Speaker"><i class="fa fa-volume-up"></i> Speaker</a></li>
-                    <li><a href="/products?category=Charger"><i class="fa fa-charger"></i> Charger</a></li>
-                    <li><a href="/products?category=Monitor"><i class="fa fa-tv"></i> Monitors</a></li>
-                    <li><a href="/products?category=Laptops"><i class="fa fa-laptop"></i> Laptops</a></li>
-                </ul>
-            </div>
-        </section>
-    </div>
-
-    <!-- Main Product Section -->
-    <div class="container">
-        <div class="row">
-            <% products.forEach(product => { %>
-                <div class="col-md-6 col-lg-4 col-xl-3 mt-3">
-                    <a href="/product/<%= product._id %>" class="product-link">
-                        <div class="product-card">
-                            <div class="image-container">
-                                <% if (product.regularPrice > product.salePrice) { %>
-                                    <div class="discount-badge">
-                                        -<%= Math.round(((product.regularPrice - product.salePrice) / product.regularPrice) * 100) %>%
-                                    </div>
-                                <% } %>
-                                <img src="<%= product.cardImage %>" alt="<%= product.productName %>">
-                                <button class="wishlist-btn <%= wishlist && wishlist.products.some(item => item.productId.toString() === product._id.toString()) ? 'always-visible' : '' %>" 
-                                        data-product-id="<%= product._id %>" 
-                                        onclick="toggleWishlist('<%= product._id %>', this, event)">
-                                    <i class="fa fa-heart <%= wishlist && wishlist.products.some(item => item.productId.toString() === product._id.toString()) ? 'fas text-danger' : 'far' %>"></i>
-                                </button>
-                            </div>
-                            <h4><%= product.category.name %></h4>
-                            <h3><%= product.productName %></h3>
-                            <div class="rating">
-                                <% let rating = parseFloat(product.rating); %>   
-                                <img src="/images/user/icons/rating/rating-<%= (Math.round(rating * 2) / 2 ) * 10 %>.png" alt="Rating">
-                            </div>
-                            <p class="price">
-                                <%= product.salePrice %>
-                                <% if (product.regularPrice > product.salePrice) { %>
-                                    <del class="mx-3"><%= product.regularPrice %></del>
-                                <% } %>
-                            </p>
-                        </div>
-                    </a>
-                </div>
-            <% }) %>
-        </div>
-    </div>
-
-    <!-- 2nd Banner Section -->
-    <div class="container banner-container">
-        <div class="banner-left">
-            <h2>Start from $300.00</h2>
-            <p>Make Life Better With<br>Stylish Ultra Laptop</p>
-            <a href="/products?category=Laptop">
-                <button class="pre-order-button">Pre Order Now</button>
-            </a>
-        </div>
-        <div class="banner-right">
-            <img src="/images/user/products/monitor-hp-removebg-preview.png" alt="Laptop" class="laptop-image">
-        </div>
-    </div>
-
-    <!-- Flash Sale Section -->
-    <section class="offer-section">
-        <div class="container">
-            <div class="flash-header mt-5 mb-4">
-                <h2>Flash Sale On Products</h2>
-            </div>
-            <div class="row">
-                <div class="col-lg-4 mt-3 offer-sec">
-                    <div class="countdown-section">
-                        <div class="countdown-sec">
-                            <h1 class="h4 mb-3">Weekly Best Product</h1>
-                            <div class="countdown-container">
-                                <div><div class="countdown-item" id="days">00</div><div class="countdown-label">Days</div></div>
-                                <div><div class="countdown-item" id="hours">00</div><div class="countdown-label">Hours</div></div>
-                                <div><div class="countdown-item" id="minutes">00</div><div class="countdown-label">Mins</div></div>
-                                <div><div class="countdown-item" id="seconds">00</div><div class="countdown-label">Secs</div></div>
-                              </div>                              
-                            <a href="/products">
-                                <button class="pre-order-btn"> Order Now</button>
-                            </a>
-                            
-                        </div>
-                    </div>
-                </div>
-                <% offers.forEach(product => { %>
-                    <div class="col-md-6 col-lg-4 col-xl-3 mt-3">
-                        <a href="/product/<%= product._id %>" class="product-link">
-                            <div class="product-card">
-                                <div class="image-container">
-                                    <% if (product.regularPrice > product.salePrice) { %>
-                                        <div class="discount-badge">
-                                            -<%= Math.round(((product.regularPrice - product.salePrice) / product.regularPrice) * 100) %>%
-                                        </div>
-                                    <% } %>
-                                    <img src="<%= product.cardImage %>" alt="<%= product.productName %>">
-                                    <button class="wishlist-btn <%= wishlist && wishlist.products.some(item => item.productId.toString() === product._id.toString()) ? 'always-visible' : '' %>" 
-                                            data-product-id="<%= product._id %>" 
-                                            onclick="toggleWishlist('<%= product._id %>', this, event)">
-                                        <i class="fa fa-heart <%= wishlist && wishlist.products.some(item => item.productId.toString() === product._id.toString()) ? 'fas text-danger' : 'far' %>"></i>
-                                    </button>
-                                </div>
-                                <h4><%= product.category.name %></h4>
-                                <h3><%= product.productName %></h3>
-                                <div class="rating">
-                                    <% let rating = parseFloat(product.rating); %>   
-                                    <img src="/images/user/icons/rating/rating-<%= (Math.round(rating * 2) / 2 ) * 10 %>.png" alt="Rating">
-                                </div>
-                                <p class="price">
-                                    <%= product.salePrice %>
-                                    <% if (product.regularPrice > product.salePrice) { %>
-                                        <del class="mx-3"><%= product.regularPrice %></del>
-                                    <% } %>
-                                </p>
-                            </div>
-                        </a>
-                    </div>
-                <% }) %>
+                <a href="/products?category=Laptops" class="dd-btn dd-hero-secondary-btn">
+                    Browse laptops
+                </a>
             </div>
         </div>
     </section>
 
-    <!-- Brand Collections -->
-    <div class="container">
-        <div class="row brand-container">
-            <div class="col brand apple">Apple</div>
-            <div class="col brand sony">Sony</div>
-            <div class="col brand hp">HP</div>
-            <div class="col brand samsung">Samsung</div>
-            <div class="col brand dell">Dell</div>
-            <div class="col brand lenovo">LENOVO</div>
-        </div>
-    </div>
+    <!-- Dynamic Categories Collection Section (4 per row on desktop) -->
+    <section class="dd-section">
+        <div class="dd-container-full">
+            <div class="dd-section-header">
+                <div>
+                    <p class="dd-eyebrow dd-muted mb-2">Build your setup</p>
+                    <h2 class="dd-section-title">Find your category.</h2>
+                </div>
+                <a href="/products" class="dd-text-link">View catalogue</a>
+            </div>
 
-    <!-- Top Rated Products -->
-    <div class="container mt-5">
-        <h3 class="text-with-line">Top Products</h3>
-        <div class="row g-3">
-            <% topProducts.forEach(product => { %>
-                <div class="col-12 col-md-6 col-lg-4">
-                    <a href="/product/<%= product._id %>" class="product-link">
-                        <div class="product-card-last">
-                            <div class="d-flex align-items-center">
-                                <div class="img-container p-2">
-                                    <% if (product.regularPrice > product.salePrice) { %>
-                                        <div class="discount-badge">
-                                            -<%= Math.round(((product.regularPrice - product.salePrice) / product.regularPrice) * 100) %>%
-                                        </div>
-                                    <% } %>
-                                    <img src="<%= product.cardImage %>" class="product-img-last" alt="<%= product.productName %>">
-                                    <button class="wishlist-btn <%= wishlist && wishlist.products.some(item => item.productId.toString() === product._id.toString()) ? 'always-visible' : '' %>" 
-                                            data-product-id="<%= product._id %>" 
-                                            onclick="toggleWishlist('<%= product._id %>', this, event)">
-                                        <i class="fa fa-heart <%= wishlist && wishlist.products.some(item => item.productId.toString() === product._id.toString()) ? 'fas text-danger' : 'far' %>"></i>
-                                    </button>
+            <% if (!categories || categories.length === 0) { %>
+                <p class="dd-muted">No categories are available yet.</p>
+            <% } else { %>
+                <div class="dd-category-grid">
+                    <% categories.forEach(cat => { %>
+                        <article class="dd-collection-card">
+                            <a href="/products?category=<%= encodeURIComponent(cat.name) %>" class="dd-collection-link">
+                                <div class="dd-collection-media">
+                                    <img
+                                        src="<%= cat.image || '/images/user/editorial/laptop-pro.jpg' %>"
+                                        alt="<%= cat.name %>"
+                                        loading="lazy"
+                                    >
                                 </div>
-                                <div class="flex-grow-1 p-2">
-                                    <h5 class="product-title-last"><%= product.productName %></h5>
-                                    <div class="rating-last">
-                                        <% let rating = parseFloat(product.rating); %>   
-                                        <img src="/images/user/icons/rating/rating-<%= (Math.round(rating * 2) / 2 ) * 10 %>.png" alt="Rating">
+                                <div class="dd-collection-body">
+                                    <div class="dd-collection-head">
+                                        <h3><%= cat.name %></h3>
+                                        <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
                                     </div>
-                                    <p class="product-price-last">
-                                        <%= product.salePrice %>
-                                        <% if (product.regularPrice > product.salePrice) { %>
-                                            <del class="mx-3"><%= product.regularPrice %></del>
-                                        <% } %>
-                                    </p>
+                                    <% if (cat.description) { %>
+                                        <p class="dd-collection-desc"><%= cat.description %></p>
+                                    <% } %>
+                                    <span class="dd-eyebrow dd-muted">
+                                        <%= cat.categoryOffer > 0 ? `${cat.categoryOffer}% category offer` : 'Explore collection' %>
+                                    </span>
                                 </div>
+                            </a>
+                        </article>
+                    <% }) %>
+                </div>
+            <% } %>
+        </div>
+    </section>
+
+    <!-- New Arrivals Section (Latest Added Products) -->
+    <section class="dd-section dd-border-top">
+        <div class="dd-container-full">
+            <div class="dd-section-header">
+                <div>
+                    <p class="dd-eyebrow dd-muted mb-2">Fresh in the catalogue</p>
+                    <h2 class="dd-section-title">New arrivals</h2>
+                </div>
+                <a href="/products?sort=new-arrivals" class="dd-text-link">Shop New Arrivals</a>
+            </div>
+
+            <% const arrivalItems = (typeof newArrivals !== 'undefined' && newArrivals && newArrivals.length > 0) ? newArrivals : products; %>
+            <% if (!arrivalItems || arrivalItems.length === 0) { %>
+                <p class="dd-muted">No new arrivals to show yet.</p>
+            <% } else { %>
+                <div class="dd-products-grid">
+                    <% arrivalItems.slice(0, 8).forEach(product => {
+                        const inWishlist = wishlist && wishlist.products.some(item => item.productId.toString() === product._id.toString());
+                        const savingPct = product.regularPrice > product.salePrice
+                            ? Math.round(((product.regularPrice - product.salePrice) / product.regularPrice) * 100)
+                            : 0;
+                        const ratingVal = parseFloat(product.rating) || 0;
+                    %>
+                        <article class="dd-product-card">
+                            <a href="/product/<%= product._id %>" class="dd-product-link">
+                                <div class="dd-product-media">
+                                    <div class="dd-badge-stack">
+                                        <span class="dd-badge dd-badge-primary">New</span>
+                                        <% if (savingPct > 0) { %>
+                                            <span class="dd-badge dd-badge-accent">-<%= savingPct %>%</span>
+                                        <% } %>
+                                    </div>
+                                    <img src="<%= product.cardImage %>" alt="<%= product.productName %>" loading="lazy">
+                                </div>
+                                <div class="dd-product-body">
+                                    <p class="dd-product-brand"><%= product.brand?.brandName || product.category?.name || 'Digital Den' %></p>
+                                    <h3 class="dd-product-title"><%= product.productName %></h3>
+                                    <div class="dd-product-price-row">
+                                        <span class="dd-price-current">₹<%= Number(product.salePrice).toLocaleString('en-IN') %></span>
+                                        <% if (savingPct > 0) { %>
+                                            <del class="dd-price-old">₹<%= Number(product.regularPrice).toLocaleString('en-IN') %></del>
+                                            <span class="dd-price-save"><%= savingPct %>% off</span>
+                                        <% } %>
+                                    </div>
+                                    <% if (ratingVal > 0) { %>
+                                        <p class="dd-product-rating">
+                                            <i class="fas fa-star" aria-hidden="true"></i>
+                                            <span><%= ratingVal.toFixed(1) %> / 5</span>
+                                        </p>
+                                    <% } %>
+                                </div>
+                            </a>
+                            <button
+                                type="button"
+                                class="dd-wishlist-btn <%= inWishlist ? 'always-visible' : '' %>"
+                                data-product-id="<%= product._id %>"
+                                aria-label="Toggle wishlist for <%= product.productName %>"
+                                onclick="toggleWishlist('<%= product._id %>', this, event)"
+                            >
+                                <i class="fa fa-heart <%= inWishlist ? 'fas text-danger' : 'far' %>" aria-hidden="true"></i>
+                            </button>
+                        </article>
+                    <% }) %>
+                </div>
+            <% } %>
+        </div>
+    </section>
+
+    <!-- Flash Sale & Weekly Offers -->
+    <% if (offers && offers.length > 0) { %>
+        <section class="dd-section dd-border-top dd-bg-linen">
+            <div class="dd-container-full">
+                <div class="dd-flash-banner mb-5">
+                    <div>
+                        <p class="dd-eyebrow dd-flash-eyebrow">Limited-time deals</p>
+                        <h2 class="dd-section-title dd-flash-title">Flash Sale On Products</h2>
+                        <p class="dd-flash-copy">Weekly hardware highlights with active price drops.</p>
+                    </div>
+
+                    <div class="dd-countdown-wrap">
+                        <div class="dd-countdown-grid" aria-label="Offer countdown">
+                            <div class="dd-countdown-cell">
+                                <span class="dd-countdown-val" id="days">00</span>
+                                <span class="dd-countdown-lbl">Days</span>
+                            </div>
+                            <div class="dd-countdown-cell">
+                                <span class="dd-countdown-val" id="hours">00</span>
+                                <span class="dd-countdown-lbl">Hours</span>
+                            </div>
+                            <div class="dd-countdown-cell">
+                                <span class="dd-countdown-val" id="minutes">00</span>
+                                <span class="dd-countdown-lbl">Mins</span>
+                            </div>
+                            <div class="dd-countdown-cell">
+                                <span class="dd-countdown-val" id="seconds">00</span>
+                                <span class="dd-countdown-lbl">Secs</span>
                             </div>
                         </div>
-                    </a>
+                        <a href="/products?sort=price-low-to-high" class="dd-btn dd-btn-accent">
+                            Order Now <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
                 </div>
-            <% }) %>
+
+                <div class="dd-products-grid">
+                    <% offers.slice(0, 4).forEach(product => {
+                        const inWishlist = wishlist && wishlist.products.some(item => item.productId.toString() === product._id.toString());
+                        const savingPct = product.regularPrice > product.salePrice
+                            ? Math.round(((product.regularPrice - product.salePrice) / product.regularPrice) * 100)
+                            : 0;
+                        const ratingVal = parseFloat(product.rating) || 0;
+                    %>
+                        <article class="dd-product-card">
+                            <a href="/product/<%= product._id %>" class="dd-product-link">
+                                <div class="dd-product-media">
+                                    <% if (savingPct > 0) { %>
+                                        <div class="dd-badge-stack">
+                                            <span class="dd-badge dd-badge-accent">-<%= savingPct %>%</span>
+                                        </div>
+                                    <% } %>
+                                    <img src="<%= product.cardImage %>" alt="<%= product.productName %>" loading="lazy">
+                                </div>
+                                <div class="dd-product-body">
+                                    <p class="dd-product-brand"><%= product.category?.name || 'Offer' %></p>
+                                    <h3 class="dd-product-title"><%= product.productName %></h3>
+                                    <div class="dd-product-price-row">
+                                        <span class="dd-price-current">₹<%= Number(product.salePrice).toLocaleString('en-IN') %></span>
+                                        <% if (savingPct > 0) { %>
+                                            <del class="dd-price-old">₹<%= Number(product.regularPrice).toLocaleString('en-IN') %></del>
+                                            <span class="dd-price-save"><%= savingPct %>% off</span>
+                                        <% } %>
+                                    </div>
+                                    <% if (ratingVal > 0) { %>
+                                        <p class="dd-product-rating">
+                                            <i class="fas fa-star" aria-hidden="true"></i>
+                                            <span><%= ratingVal.toFixed(1) %> / 5</span>
+                                        </p>
+                                    <% } %>
+                                </div>
+                            </a>
+                            <button
+                                type="button"
+                                class="dd-wishlist-btn <%= inWishlist ? 'always-visible' : '' %>"
+                                data-product-id="<%= product._id %>"
+                                aria-label="Toggle wishlist for <%= product.productName %>"
+                                onclick="toggleWishlist('<%= product._id %>', this, event)"
+                            >
+                                <i class="fa fa-heart <%= inWishlist ? 'fas text-danger' : 'far' %>" aria-hidden="true"></i>
+                            </button>
+                        </article>
+                    <% }) %>
+                </div>
+            </div>
+        </section>
+    <% } %>
+
+    <!-- Dynamic Top Brands Section -->
+    <% if (brands && brands.length > 0) { %>
+        <section class="dd-section-sm dd-border-top">
+            <div class="dd-container-full">
+                <div class="dd-section-header mb-4">
+                    <div>
+                        <p class="dd-eyebrow dd-muted mb-2">Trusted hardware makers</p>
+                        <h2 class="dd-section-title">Top brands</h2>
+                    </div>
+                    <a href="/products" class="dd-text-link">Browse all brands</a>
+                </div>
+                <div class="dd-brand-grid">
+                    <% brands.slice(0, 8).forEach(brand => { %>
+                        <a href="/products?brand=<%= encodeURIComponent(brand.brandName) %>" class="dd-brand-tile">
+                            <% if (brand.image) { %>
+                                <img src="<%= brand.image %>" alt="<%= brand.brandName %>" class="dd-brand-logo" loading="lazy">
+                            <% } %>
+                            <span><%= brand.brandName %></span>
+                            <% if (brand.brandOffer > 0) { %>
+                                <span class="dd-brand-offer"><%= brand.brandOffer %>% off</span>
+                            <% } %>
+                        </a>
+                    <% }) %>
+                </div>
+            </div>
+        </section>
+    <% } %>
+
+    <!-- Top Rated Products -->
+    <% if (topProducts && topProducts.length > 0) { %>
+        <section class="dd-section dd-border-top">
+            <div class="dd-container-full">
+                <div class="dd-section-header">
+                    <div>
+                        <p class="dd-eyebrow dd-muted mb-2">Take a closer look</p>
+                        <h2 class="dd-section-title">Top rated</h2>
+                    </div>
+                    <a href="/products?sort=rating" class="dd-text-link">View all top rated</a>
+                </div>
+
+                <div class="dd-products-grid">
+                    <% topProducts.slice(0, 8).forEach(product => {
+                        const inWishlist = wishlist && wishlist.products.some(item => item.productId.toString() === product._id.toString());
+                        const savingPct = product.regularPrice > product.salePrice
+                            ? Math.round(((product.regularPrice - product.salePrice) / product.regularPrice) * 100)
+                            : 0;
+                        const ratingVal = parseFloat(product.rating) || 0;
+                    %>
+                        <article class="dd-product-card">
+                            <a href="/product/<%= product._id %>" class="dd-product-link">
+                                <div class="dd-product-media">
+                                    <div class="dd-badge-stack">
+                                        <span class="dd-badge dd-badge-secondary">Featured</span>
+                                        <% if (savingPct > 0) { %>
+                                            <span class="dd-badge dd-badge-accent">-<%= savingPct %>%</span>
+                                        <% } %>
+                                    </div>
+                                    <img src="<%= product.cardImage %>" alt="<%= product.productName %>" loading="lazy">
+                                </div>
+                                <div class="dd-product-body">
+                                    <p class="dd-product-brand"><%= product.brand?.brandName || product.category?.name || 'Digital Den' %></p>
+                                    <h3 class="dd-product-title"><%= product.productName %></h3>
+                                    <div class="dd-product-price-row">
+                                        <span class="dd-price-current">₹<%= Number(product.salePrice).toLocaleString('en-IN') %></span>
+                                        <% if (savingPct > 0) { %>
+                                            <del class="dd-price-old">₹<%= Number(product.regularPrice).toLocaleString('en-IN') %></del>
+                                            <span class="dd-price-save"><%= savingPct %>% off</span>
+                                        <% } %>
+                                    </div>
+                                    <% if (ratingVal > 0) { %>
+                                        <p class="dd-product-rating">
+                                            <i class="fas fa-star" aria-hidden="true"></i>
+                                            <span><%= ratingVal.toFixed(1) %> / 5</span>
+                                        </p>
+                                    <% } %>
+                                </div>
+                            </a>
+                            <button
+                                type="button"
+                                class="dd-wishlist-btn <%= inWishlist ? 'always-visible' : '' %>"
+                                data-product-id="<%= product._id %>"
+                                aria-label="Toggle wishlist for <%= product.productName %>"
+                                onclick="toggleWishlist('<%= product._id %>', this, event)"
+                            >
+                                <i class="fa fa-heart <%= inWishlist ? 'fas text-danger' : 'far' %>" aria-hidden="true"></i>
+                            </button>
+                        </article>
+                    <% }) %>
+                </div>
+            </div>
+        </section>
+    <% } %>
+
+    <!-- Editorial About Band -->
+    <section class="dd-about-band">
+        <div class="dd-container-narrow">
+            <p class="dd-eyebrow dd-muted mb-3">About Digital Den</p>
+            <h2 class="dd-about-title">
+                The right setup starts with clear information.
+            </h2>
+            <p class="dd-about-copy">
+                Compare specifications, check availability, and save your shortlist.
+                Digital Den brings curated laptops, displays, and desk essentials together
+                with transparent pricing and verified buyer reviews.
+            </p>
+            <a href="/aboutUs" class="dd-about-link">
+                Get to know Digital Den <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </a>
         </div>
-    </div>
-</div>
+    </section>
+</main>
 
 <% if (locals.showBlockedNotification) { %>
     <%- include("../../views/partial/user/blockedNotification") %>
@@ -225,40 +350,45 @@
 <%- include ("../../views/partial/user/footer") %>
 <script src="/script/user/user.js"></script>
 <script>
-    const targetDate = new Date("<%= endDate %>");
-  
-    function updateCountdown() {
-      const now = new Date();
-      const timeLeft = targetDate - now;
-  
-      if (timeLeft <= 0) {
-        document.getElementById("days").textContent = "00";
-        document.getElementById("hours").textContent = "00";
-        document.getElementById("minutes").textContent = "00";
-        document.getElementById("seconds").textContent = "00";
-        return;
-      }
-  
-      const days = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((timeLeft / (1000 * 60 * 60)) % 24);
-      const minutes = Math.floor((timeLeft / (1000 * 60)) % 60);
-      const seconds = Math.floor((timeLeft / 1000) % 60);
-  
-      document.getElementById("days").textContent = String(days).padStart(2, '0');
-      document.getElementById("hours").textContent = String(hours).padStart(2, '0');
-      document.getElementById("minutes").textContent = String(minutes).padStart(2, '0');
-      document.getElementById("seconds").textContent = String(seconds).padStart(2, '0');
-    }
-  
-    setInterval(updateCountdown, 1000);
-    updateCountdown(); // initial call
-  </script>
-  
+    (function () {
+        const daysEl = document.getElementById("days");
+        const hoursEl = document.getElementById("hours");
+        const minutesEl = document.getElementById("minutes");
+        const secondsEl = document.getElementById("seconds");
+        if (!daysEl || !hoursEl || !minutesEl || !secondsEl) return;
 
+        const endDateStr = "<%= typeof endDate !== 'undefined' && endDate ? endDate : '' %>";
+        const targetDate = endDateStr ? new Date(endDateStr) : null;
 
+        function updateCountdown() {
+            if (!targetDate || Number.isNaN(targetDate.getTime())) {
+                daysEl.textContent = "00";
+                hoursEl.textContent = "00";
+                minutesEl.textContent = "00";
+                secondsEl.textContent = "00";
+                return;
+            }
+            const now = new Date();
+            const timeLeft = targetDate - now;
+            if (timeLeft <= 0) {
+                daysEl.textContent = "00";
+                hoursEl.textContent = "00";
+                minutesEl.textContent = "00";
+                secondsEl.textContent = "00";
+                return;
+            }
+            const days = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((timeLeft / (1000 * 60 * 60)) % 24);
+            const minutes = Math.floor((timeLeft / (1000 * 60)) % 60);
+            const seconds = Math.floor((timeLeft / 1000) % 60);
 
+            daysEl.textContent = String(days).padStart(2, '0');
+            hoursEl.textContent = String(hours).padStart(2, '0');
+            minutesEl.textContent = String(minutes).padStart(2, '0');
+            secondsEl.textContent = String(seconds).padStart(2, '0');
+        }
 
-
-
-
-
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    })();
+</script>
