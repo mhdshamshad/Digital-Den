@@ -136,8 +136,6 @@ const updateOrderStatus = async (req, res,next) => {
     const currentStatus = order.status.trim();
     const newStatus = status.trim();
 
-    console.log("current status:",currentStatus , "newstatus",newStatus);
-
     if (!validTransitions[currentStatus]?.includes(newStatus)) {
       return res.status(400).json({
         success: false,

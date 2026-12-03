@@ -1,47 +1,224 @@
 <!-- views/partial/user/blockedNotification.ejs -->
 
-<div id="blockedUserNotification" class="position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 1080;">
-  <div class="toast show" role="alert" aria-live="assertive" aria-atomic="true">
-    <div class="toast-header bg-danger text-white">
-      <i class="fa fa-exclamation-circle me-2"></i>
-      <strong class="me-auto">Account Blocked</strong>
-      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
-    </div>
-    <div class="toast-body">
-      <p class="text-dark">Your account has been blocked. You can browse but cannot make purchases.</p>
-      <p class="text-dark" >Please contact our support: <strong>digitaldensupport@gmail.com</strong></p>
-      <div class="mt-2 pt-2 border-top">
-        <a href="/contact" class="btn btn-primary btn-sm">Contact Support</a>
-        <a href="/logout" class="btn btn-secondary btn-sm">Logout</a>
+<style>
+  #blockedUserNotification {
+    position: fixed;
+    top: 5.25rem;
+    right: 1.25rem;
+    z-index: 1080;
+    width: min(26rem, calc(100vw - 2rem));
+  }
+
+  .dd-blocked-card {
+    background-color: hsl(var(--dd-card));
+    color: hsl(var(--dd-card-fg));
+    border: 1px solid hsl(var(--dd-border));
+    border-left: 3px solid hsl(var(--dd-destructive));
+    box-shadow: 0 18px 40px var(--nav-shadow);
+    padding: 1.125rem 1.25rem;
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .dd-blocked-card.is-hidden {
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+  }
+
+  .dd-blocked-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.625rem;
+  }
+
+  .dd-blocked-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .dd-blocked-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: hsl(var(--dd-destructive) / 0.12);
+    color: hsl(var(--dd-destructive));
+    font-size: 0.9rem;
+  }
+
+  .dd-blocked-title {
+    margin: 0;
+    font-family: var(--dd-font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: hsl(var(--dd-fg));
+  }
+
+  .dd-blocked-close {
+    background: transparent;
+    border: 1px solid transparent;
+    color: hsl(var(--dd-muted-fg));
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .dd-blocked-close:hover {
+    color: hsl(var(--dd-fg));
+    background-color: hsl(var(--dd-secondary));
+    border-color: hsl(var(--dd-border));
+  }
+
+  .dd-blocked-copy {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: hsl(var(--dd-muted-fg));
+  }
+
+  .dd-blocked-support {
+    margin: 0 0 1rem;
+    font-size: 0.8125rem;
+    color: hsl(var(--dd-muted-fg));
+  }
+
+  .dd-blocked-support strong {
+    color: hsl(var(--dd-fg));
+    font-weight: 600;
+  }
+
+  .dd-blocked-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-top: 0.875rem;
+    border-top: 1px solid hsl(var(--dd-border));
+  }
+
+  .dd-blocked-actions .dd-btn {
+    min-height: 38px;
+    padding: 0.45rem 1rem;
+    font-size: 0.8125rem;
+    flex: 1 1 auto;
+  }
+
+  @media (max-width: 575.98px) {
+    #blockedUserNotification {
+      top: 4.75rem;
+      right: 1rem;
+      left: 1rem;
+      width: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dd-blocked-card,
+    .dd-blocked-close {
+      transition: none;
+    }
+  }
+</style>
+
+<div id="blockedUserNotification" role="region" aria-label="Account restriction notice">
+  <div class="dd-blocked-card" id="blockedUserCard" role="alert" aria-live="polite">
+    <div class="dd-blocked-head">
+      <div class="dd-blocked-title-wrap">
+        <span class="dd-blocked-icon" aria-hidden="true">
+          <i class="fa fa-exclamation-circle"></i>
+        </span>
+        <div>
+          <p class="dd-eyebrow" style="color: hsl(var(--dd-destructive)); margin: 0 0 0.15rem; font-size: 0.65rem;">Notice</p>
+          <h2 class="dd-blocked-title">Account Blocked</h2>
+        </div>
       </div>
+      <button type="button" class="dd-blocked-close" id="blockedCloseBtn" aria-label="Dismiss notification">
+        <i class="fa fa-times" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <p class="dd-blocked-copy">Your account is currently restricted. You can browse products, but purchases and account updates are disabled.</p>
+    <p class="dd-blocked-support">Need help? Email <strong>digitaldensupport@gmail.com</strong></p>
+
+    <div class="dd-blocked-actions">
+      <a href="/contactUs" class="dd-btn dd-btn-primary">Contact Support</a>
+      <a href="/logout" class="dd-btn dd-btn-outline">Logout</a>
     </div>
   </div>
 </div>
 
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const blockedNotification = document.getElementById('blockedUserNotification');
-    if (blockedNotification) {
-      const toast = new bootstrap.Toast(blockedNotification.querySelector('.toast'));
-      
-      // Close button functionality
-      blockedNotification.querySelector('.btn-close').addEventListener('click', function() {
-        toast.hide();
+  (function () {
+    function initBlockedBanner() {
+      const container = document.getElementById('blockedUserNotification');
+      const card = document.getElementById('blockedUserCard');
+      const closeBtn = document.getElementById('blockedCloseBtn');
+      if (!container || !card) return;
+
+      let hideTimer = null;
+
+      function hideBanner() {
+        card.classList.add('is-hidden');
+        setTimeout(() => {
+          if (card.classList.contains('is-hidden')) {
+            container.hidden = true;
+          }
+        }, 200);
+      }
+
+      function scheduleAutoHide() {
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(hideBanner, 10000);
+      }
+
+      function showBlockedMessage() {
+        container.hidden = false;
+        requestAnimationFrame(() => {
+          card.classList.remove('is-hidden');
+        });
+        scheduleAutoHide();
+      }
+
+      window.showBlockedMessage = showBlockedMessage;
+
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+          clearTimeout(hideTimer);
+          hideBanner();
+        });
+      }
+
+      container.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+      container.addEventListener('mouseleave', scheduleAutoHide);
+      container.addEventListener('focusin', () => clearTimeout(hideTimer));
+      container.addEventListener('focusout', scheduleAutoHide);
+
+      scheduleAutoHide();
+
+      document.querySelectorAll('.blocked-action').forEach((button) => {
+        button.addEventListener('click', (e) => {
+          e.preventDefault();
+          showBlockedMessage();
+        });
       });
-      
-      // Auto-hide after 10 seconds
-      setTimeout(() => {
-        toast.hide();
-      }, 10000);
     }
-    
-    // Add event listeners to blocked actions
-    document.querySelectorAll('.blocked-action').forEach(button => {
-      button.addEventListener('click', function(e) {
-        e.preventDefault();
-        showBlockedMessage();
-      });
-    });
-    
-});
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initBlockedBanner);
+    } else {
+      initBlockedBanner();
+    }
+  })();
 </script>

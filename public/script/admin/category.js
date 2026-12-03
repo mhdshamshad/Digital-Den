@@ -1,5 +1,33 @@
 document.addEventListener('DOMContentLoaded', function () {
 
+    // Image preview helpers
+    const addImgInput = document.getElementById('addCategoryImage');
+    const addImgPreview = document.getElementById('addCategoryPreview');
+    if (addImgInput && addImgPreview) {
+        addImgInput.addEventListener('change', () => {
+            const file = addImgInput.files && addImgInput.files[0];
+            if (file) {
+                addImgPreview.src = URL.createObjectURL(file);
+                addImgPreview.classList.remove('d-none');
+            } else {
+                addImgPreview.src = '';
+                addImgPreview.classList.add('d-none');
+            }
+        });
+    }
+
+    const editImgInput = document.getElementById('editCategoryImage');
+    const editImgPreview = document.getElementById('editCategoryPreview');
+    if (editImgInput && editImgPreview) {
+        editImgInput.addEventListener('change', () => {
+            const file = editImgInput.files && editImgInput.files[0];
+            if (file) {
+                editImgPreview.src = URL.createObjectURL(file);
+                editImgPreview.classList.remove('d-none');
+            }
+        });
+    }
+
     // Edit Category
     const editForm = document.getElementById('editCategoryForm');
     let editFormId; 
@@ -8,7 +36,18 @@ document.addEventListener('DOMContentLoaded', function () {
        editFormId = button.getAttribute("data-id"); 
        editForm.querySelector('[name = "name"]').value = button.getAttribute("data-name"); 
        editForm.querySelector('[name = "description"]').value = button.getAttribute("data-description"); 
-       editForm.querySelector('[name = "categoryOffer"]').value = button.getAttribute("data-offer"); 
+       editForm.querySelector('[name = "categoryOffer"]').value = button.getAttribute("data-offer");
+       const existingImg = button.getAttribute("data-image");
+       if (editImgInput) editImgInput.value = '';
+       if (editImgPreview) {
+           if (existingImg) {
+               editImgPreview.src = existingImg;
+               editImgPreview.classList.remove('d-none');
+           } else {
+               editImgPreview.src = '';
+               editImgPreview.classList.add('d-none');
+           }
+       }
     });
 
     editForm.addEventListener("submit" , async function (event) {
@@ -46,54 +85,55 @@ document.addEventListener('DOMContentLoaded', function () {
        }
        
        if (Object.keys(errors).length === 0) {
+           const submitBtn = editForm.querySelector('button[type="submit"]');
+           const runLock = window.ddLockButton || ((_, fn) => fn());
+           await runLock(submitBtn, async () => {
+               try {
+                   const formData = new FormData();
+                   formData.append('name', name);
+                   formData.append('description', description);
+                   formData.append('categoryOffer', categoryOffer);
+                   if (editImgInput && editImgInput.files && editImgInput.files[0]) {
+                       formData.append('image', editImgInput.files[0]);
+                   }
 
-           try {
-               const response = await fetch(`/admin/categories/edit/${editFormId}`, {
-                   method: 'PATCH',
-                   headers: { 'Content-Type': 'application/json' },
-                   body:JSON.stringify({
-                       name,
-                       description,
-                       categoryOffer
-                   })
-               });
-
-               const data = await response.json();
-
-               if(data.success) {
-                   // Close modal
-                   const modal = bootstrap.Modal.getInstance(document.getElementById('addCategoryModal'));
-                   if (modal) modal.hide();
-
-                   Swal.fire({
-                       icon: 'success',
-                       title: data.message || 'Category Added',
-                       text: data.message,
-                       confirmButtonColor: '#3085d6'
-                   }).then(() => {    
-                       window.location.reload();
-               
+                   const response = await fetch(`/admin/categories/edit/${editFormId}`, {
+                       method: 'PATCH',
+                       body: formData
                    });
 
-               }else {
-                   console.log("An error found while updating category");
+                   const data = await response.json();
+
+                   if(data.success) {
+                       const modal = bootstrap.Modal.getInstance(document.getElementById('editCategoryModal'));
+                       if (modal) modal.hide();
+
+                       Swal.fire({
+                           icon: 'success',
+                           title: data.message || 'Category Updated',
+                           text: data.message,
+                           confirmButtonColor: '#3085d6'
+                       }).then(() => {    
+                           window.location.reload();
+                       });
+                   } else {
+                       Swal.fire({
+                           icon: 'error',
+                           title: 'Error',
+                           text: data.message,
+                           confirmButtonColor: '#3085d6'
+                       });
+                   }
+               } catch (error) {
+                   console.error('Edit category error:', error);
                    Swal.fire({
                        icon: 'error',
                        title: 'Error',
-                       text: data.message,
+                       text: error.message || 'Failed to update category',
                        confirmButtonColor: '#3085d6'
                    });
                }
-
-           } catch (error) {
-               console.error('Add categoryerror:', error);
-               Swal.fire({
-                   icon: 'error',
-                   title: 'Error',
-                   text: error.message || 'Failed to Add category',
-                   confirmButtonColor: '#3085d6'
-               });
-           }
+           }, 'Saving...');
        }
    })
    
@@ -134,58 +174,53 @@ document.addEventListener('DOMContentLoaded', function () {
        }
 
        if (Object.keys(errors).length === 0) {
-   
-           console.log('Form is valid, submitting...');
-           const formData = {
-               name,
-               description,
-               categoryOffer
-           }
+           const addBtn = document.getElementById('addBtn');
+           const runLock = window.ddLockButton || ((_, fn) => fn());
+           await runLock(addBtn, async () => {
+               const formData = new FormData();
+               formData.append('name', name);
+               formData.append('description', description);
+               formData.append('categoryOffer', categoryOffer);
+               if (addImgInput && addImgInput.files && addImgInput.files[0]) {
+                   formData.append('image', addImgInput.files[0]);
+               }
 
-           fetch('/admin/categories/add', {
-               method :"POST" ,
-               headers:{
-                   'Content-Type': 'application/json'
-               },
-               body :JSON.stringify(formData)
-           }).then(response => {
-               return response.json()
-           }).then(data => {
-               if(data.success){
-                   // Close modal
-                   const modal = bootstrap.Modal.getInstance(document.getElementById('addCategoryModal'));
-                   if (modal) modal.hide();
-
-                   Swal.fire({
-                       icon: 'success',
-                       title: data.message || 'Category Added',
-                       text: data.message,
-                       confirmButtonColor: '#3085d6'
-                   }).then(() => {
-
-                   window.location.reload();
-               
+               try {
+                   const response = await fetch('/admin/categories/add', {
+                       method: "POST",
+                       body: formData
                    });
-               }else {
-                   // Optional: Sweet Alert for success
+                   const data = await response.json();
+                   if (data.success) {
+                       const modal = bootstrap.Modal.getInstance(document.getElementById('addCategoryModal'));
+                       if (modal) modal.hide();
+
+                       Swal.fire({
+                           icon: 'success',
+                           title: data.message || 'Category Added',
+                           text: data.message,
+                           confirmButtonColor: '#3085d6'
+                       }).then(() => {
+                           window.location.reload();
+                       });
+                   } else {
+                       Swal.fire({
+                           icon: 'error',
+                           title: 'Error',
+                           text: data.message,
+                           confirmButtonColor: '#3085d6'
+                       });
+                   }
+               } catch (error) {
+                   console.error('Add category error:', error);
                    Swal.fire({
                        icon: 'error',
                        title: 'Error',
-                       text: data.message,
+                       text: error.message || 'Failed to Add category',
                        confirmButtonColor: '#3085d6'
                    });
-
                }
-           }).catch(error => {
-               console.error('Add categoryerror:', error);
-               Swal.fire({
-                   icon: 'error',
-                   title: 'Error',
-                   text: error.message || 'Failed to Add category',
-                   confirmButtonColor: '#3085d6'
-               });
-           })
-       
+           }, 'Adding...');
        }
 
 })

@@ -1,5 +1,6 @@
 const Category = require('../../model/categorySchema');
-const {updateProductsForCategory} = require("../../utils/helper")
+const { updateProductsForCategory } = require("../../utils/helper");
+const { deleteCloudinaryImage } = require('../../config/cloudinary');
 
 const categoryInfo = async (req, res, next ) => {
     try {
@@ -74,7 +75,9 @@ const toggleCategoryStatus = async (req, res) => {
 
 const addCategory = async (req, res , next) => {
     try {
-        const {name ,description , categoryOffer} = req.body;
+        const { name, description, categoryOffer } = req.body;
+        const uploadedImage = req.file ? req.file.path : "";
+        const uploadedPublicId = req.file ? (req.file.publicId || req.file.filename || "") : "";
 
         if (!name) {
             return res.status(400).json({ success: false, message: 'Invalid Category name' });
@@ -85,41 +88,57 @@ const addCategory = async (req, res , next) => {
         
         if (existingCategory) {
             if (existingCategory.isDeleted) {
+                if (uploadedPublicId && existingCategory.imagePublicId) {
+                    await deleteCloudinaryImage(existingCategory.imagePublicId).catch(() => {});
+                }
                 existingCategory.name = name;
                 existingCategory.isDeleted = false;
                 existingCategory.description = description;
                 existingCategory.categoryOffer = categoryOffer;
+                if (uploadedImage) {
+                    existingCategory.image = uploadedImage;
+                    existingCategory.imagePublicId = uploadedPublicId;
+                }
                 existingCategory.updatedAt = Date.now();
                 existingCategory.isListed = true;
                 await existingCategory.save();
                 await updateProductsForCategory(existingCategory._id);
                 
-                return res.json({ success: true, message: 'category restored successfully',});
+                return res.json({ success: true, message: 'Category restored successfully' });
             } else {
-                // Brand exists and is active
-                return res.status(400).json({ success: false, message: 'category name already exists'});
+                if (uploadedPublicId) {
+                    await deleteCloudinaryImage(uploadedPublicId).catch(() => {});
+                }
+                return res.status(400).json({ success: false, message: 'Category name already exists' });
             }
         }
 
-        // /save if not found 
-        await Category.create({ name, description, categoryOffer ,isListed:true });
+        await Category.create({
+            name,
+            description,
+            categoryOffer,
+            image: uploadedImage,
+            imagePublicId: uploadedPublicId,
+            isListed: true
+        });
         res.setHeader('Cache-Control', 'no-store');
         res.json({ success: true, message: 'Category added successfully' });
           
-        } catch (error) {
-            error.statusCode = 500; 
-            next(error);   
+    } catch (error) {
+        error.statusCode = 500; 
+        next(error);   
     }
-  
 }
 
 const editCategory = async (req, res) => {
     try {
-
         const { name, description, categoryOffer } = req.body;
         const { id } = req.params;  
+        const uploadedImage = req.file ? req.file.path : "";
+        const uploadedPublicId = req.file ? (req.file.publicId || req.file.filename || "") : "";
 
         if (!name) {
+            if (uploadedPublicId) await deleteCloudinaryImage(uploadedPublicId).catch(() => {});
             return res.status(400).json({ success: false, message: 'Invalid Category name' });
         }
 
@@ -129,29 +148,39 @@ const editCategory = async (req, res) => {
         });
         
         if (existingCategory) {
+            if (uploadedPublicId) await deleteCloudinaryImage(uploadedPublicId).catch(() => {});
             if (existingCategory.isDeleted) {
-                    return res.status(400).json({ 
+                return res.status(400).json({ 
                     success: false, 
-                    message: 'An Deleted category found with this name . Please restore it by adding with same Category name ' 
+                    message: 'A deleted category was found with this name. Please restore it by adding with the same Category name.' 
                 });
             } else {
-                // Brand exists and is active
-                return res.status(400).json({ success: false, message: 'category name already exists'});
+                return res.status(400).json({ success: false, message: 'Category name already exists' });
             }
         }
 
-        const category = await Category.findByIdAndUpdate(id ,
-            {   name,
-                description,
-                categoryOffer,
-                updatedAt : Date.now()
-           },
-           { new:true }
-        )
-
-        if(! category ){
+        const currentCategory = await Category.findById(id);
+        if (!currentCategory) {
+            if (uploadedPublicId) await deleteCloudinaryImage(uploadedPublicId).catch(() => {});
             return res.status(404).json({ success: false, message: 'Category not found' });
         }
+
+        const updateFields = {
+            name,
+            description,
+            categoryOffer,
+            updatedAt: Date.now()
+        };
+
+        if (uploadedImage) {
+            if (currentCategory.imagePublicId) {
+                await deleteCloudinaryImage(currentCategory.imagePublicId).catch(() => {});
+            }
+            updateFields.image = uploadedImage;
+            updateFields.imagePublicId = uploadedPublicId;
+        }
+
+        await Category.findByIdAndUpdate(id, updateFields, { new: true });
 
         res.setHeader('Cache-Control', 'no-store');
         res.json({ 
@@ -162,7 +191,6 @@ const editCategory = async (req, res) => {
     } catch (error) {
         console.error('Error editing category:', error);
         res.status(500).json({ success: false, message: 'Failed to edit category' });
-        
     }
 }
 

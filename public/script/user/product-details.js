@@ -1,101 +1,108 @@
 function changeMainImage(thumbnail) {
     const mainImage = document.getElementById('mainImage');
+    const zoomPreview = document.getElementById('zoomPreview');
     if (mainImage) {
         mainImage.src = thumbnail.src;
         document.querySelectorAll('.thumbnail').forEach(thumb => thumb.classList.remove('active'));
         thumbnail.classList.add('active');
     }
+    if (zoomPreview) {
+        zoomPreview.style.backgroundImage = `url(${thumbnail.src})`;
+    }
 }
 
-// Define addToCart globally
+// Define addToCart globally with double-click lock
 function addToCart(productId) {
     const quantityInput = document.getElementById("quantity");
-    const quantity = quantityInput ? quantityInput.value : 1; 
-    fetch("/cart/add", {
-        method: "POST",
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ productId, quantity })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
+    const quantity = quantityInput ? quantityInput.value : 1;
+    const btn = document.querySelector('.dd-pd-bag-btn, .btn-add-to-cart');
+    const runLock = window.ddLockButton || ((_, fn) => fn());
+
+    runLock(btn, async () => {
+        try {
+            const response = await fetch("/cart/add", {
+                method: "POST",
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ productId, quantity })
+            });
+            const data = await response.json();
+            if (data.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Success',
+                    text: data.message || 'Product added to cart successfully!',
+                    timer: 1000,
+                    showConfirmButton: false
+                });
+            } else {
+                Swal.fire({
+                    icon: "warning",
+                    title: data.message || 'Could not add product to cart',
+                    showConfirmButton: "OK",
+                    timer: 1500,
+                    timerProgressBar: true
+                }).then(() => {
+                    if (data.redirect) window.location = data.redirect;
+                    else if (data.redirectUrl) location.href = data.redirectUrl;
+                });
+            }
+        } catch (err) {
+            console.error('Error:', err);
             Swal.fire({
-                icon: 'success',
-                title: 'Success',
-                text: data.message || 'Product added to cart successfully!',
+                icon: 'error',
+                title: 'Error',
+                text: 'An error occurred. Please try again.',
                 timer: 1000,
                 showConfirmButton: false
             });
-
-        } else {
-            Swal.fire({ 
-                icon: "warning",title:data.message || 'Failed to load reviews', 
-                showConfirmButton: "OK",timer:1500, timerProgressBar: true
-            })
-            .then(() => {      
-                if(data.redirect) window.location = data.redirect
-                else if(data.redirectUrl){
-                    location.href = data.redirectUrl;
-                }   
-            })  
         }
-    })
-    .catch(err => {
-        console.error('Error:', err);
-        Swal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: 'An error occurred. Please try again.',
-            timer: 1000,
-            showConfirmButton: false
-        });
-    });
+    }, 'Adding...');
 }
 
-// Define addToCart globally
+// Define addtoWishlist globally with double-click lock
 function addtoWishlist(productId) {
-    fetch("/wishlist/add", {
-        method: "POST",
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ productId })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            Swal.fire({
-                icon: 'success',
-                title: 'Success',
-                text: data.message || 'Product added to wishlist successfully!',
-                timer: 1200,
-                showConfirmButton: "OK"
+    const btn = document.getElementById('addtoWishlist');
+    const runLock = window.ddLockButton || ((_, fn) => fn());
+
+    runLock(btn, async () => {
+        try {
+            const response = await fetch("/wishlist/add", {
+                method: "POST",
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ productId })
             });
-        } else {
-            Swal.fire({ 
-                icon: "warning", title:data.message || 'Failed to load reviews', 
-                showConfirmButton: "OK",timer:1500, timerProgressBar: true
-            })
-            .then(() => {      
-                if(data.redirect) window.location = data.redirect
-                else if(data.redirectUrl){
-                    location.href = data.redirectUrl;
-                }   
-            })
+            const data = await response.json();
+            if (data.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Success',
+                    text: data.message || 'Product added to wishlist successfully!',
+                    timer: 1200,
+                    showConfirmButton: "OK"
+                });
+            } else {
+                Swal.fire({
+                    icon: "warning",
+                    title: data.message || 'Could not update wishlist',
+                    showConfirmButton: "OK",
+                    timer: 1500,
+                    timerProgressBar: true
+                }).then(() => {
+                    if (data.redirect) window.location = data.redirect;
+                    else if (data.redirectUrl) location.href = data.redirectUrl;
+                });
+            }
+        } catch (err) {
+            console.error('Error:', err);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'An error occurred. Please try again.',
+                timer: 1000,
+                showConfirmButton: true
+            });
         }
-    })
-    .catch(err => {
-        console.error('Error:', err);
-        Swal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: 'An error occurred. Please try again.',
-            timer: 1000,
-            showConfirmButton: true
-        });
-    });
+    }, 'Saving...');
 }  
 
 function displayFormErrors(form, errors) {
@@ -125,74 +132,50 @@ document.addEventListener('DOMContentLoaded', function() {
     let productQuanity = document.querySelector(".stock-status #productQuanity").value;
 
     const zoomContainers = document.querySelectorAll('.zoom-container');
-        zoomContainers.forEach(container => {
-            const img = container.querySelector('#mainImage');
-            const lens = container.querySelector('.zoom-lens');
-            const zoomFactor = 2; 
+    zoomContainers.forEach(container => {
+        const img = container.querySelector('#mainImage');
+        const lens = container.querySelector('.zoom-lens');
+        const preview = document.getElementById('zoomPreview');
+        const zoomFactor = 2.5;
+        const lensPct = 100 / zoomFactor;
 
-            img.addEventListener('load', () => {
-                container.addEventListener('mousemove', moveLens);
-                container.addEventListener('mouseleave', hideLens);
-                container.addEventListener('mouseenter', showLens);
-            });
+        function moveLens(e) {
+            const rect = container.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
 
-            function moveLens(e) {
-                e.preventDefault();
+            const x = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1);
+            const y = Math.min(Math.max((e.clientY - rect.top) / rect.height, 0), 1);
 
-                const rect = container.getBoundingClientRect();
-                const imgRect = img.getBoundingClientRect();
-
-                // Mouse position relative to the container
-                let posX = e.clientX - rect.left;
-                let posY = e.clientY - rect.top;
-
-                // Calculate image's actual dimensions with object-fit: contain
-                const imgWidth = img.naturalWidth;
-                const imgHeight = img.naturalHeight;
-                const containerWidth = rect.width;
-                const containerHeight = rect.height;
-
-                // Compute the displayed image size (considering object-fit: contain)
-                const ratio = Math.min(containerWidth / imgWidth, containerHeight / imgHeight);
-                const displayWidth = imgWidth * ratio;
-                const displayHeight = imgHeight * ratio;
-                const offsetX = (containerWidth - displayWidth) / 2;
-                const offsetY = (containerHeight - displayHeight) / 2;
-
-                // Adjust posX and posY to be relative to the actual image content
-                posX = Math.max(offsetX, Math.min(posX, offsetX + displayWidth));
-                posY = Math.max(offsetY, Math.min(posY, offsetY + displayHeight));
-
-                // Lens position
-                const lensWidth = lens.offsetWidth;
-                const lensHeight = lens.offsetHeight;
-                let lensX = posX - lensWidth / 2;
-                let lensY = posY - lensHeight / 2;
-
-                // Keep lens within container bounds
-                lensX = Math.max(0, Math.min(lensX, containerWidth - lensWidth));
-                lensY = Math.max(0, Math.min(lensY, containerHeight - lensHeight));
-
-                lens.style.left = `${lensX}px`;
-                lens.style.top = `${lensY}px`;
-
-                // Calculate the background position for the lens
-                const bgPosX = ((posX - offsetX) / displayWidth) * imgWidth * zoomFactor - lensWidth / 2;
-                const bgPosY = ((posY - offsetY) / displayHeight) * imgHeight * zoomFactor - lensHeight / 2;
-
-                lens.style.backgroundImage = `url(${img.src})`;
-                lens.style.backgroundSize = `${imgWidth * zoomFactor}px ${imgHeight * zoomFactor}px`;
-                lens.style.backgroundPosition = `-${bgPosX}px -${bgPosY}px`;
-            }
-
-            function hideLens() {
-                lens.style.opacity = '0';
-            }
-
-            function showLens() {
+            if (lens) {
+                const leftPct = Math.min(Math.max(x * 100 - lensPct / 2, 0), 100 - lensPct);
+                const topPct = Math.min(Math.max(y * 100 - lensPct / 2, 0), 100 - lensPct);
+                lens.style.width = `${lensPct}%`;
+                lens.style.height = `${lensPct}%`;
+                lens.style.left = `${leftPct}%`;
+                lens.style.top = `${topPct}%`;
                 lens.style.opacity = '1';
-            }               
-        });
+            }
+
+            if (preview && window.innerWidth >= 992) {
+                preview.style.backgroundImage = `url(${img.src})`;
+                preview.style.backgroundSize = `${zoomFactor * 100}%`;
+                preview.style.backgroundPosition = `${x * 100}% ${y * 100}%`;
+                preview.classList.add('is-active');
+            } else if (img) {
+                img.style.transformOrigin = `${x * 100}% ${y * 100}%`;
+                img.style.transform = `scale(${zoomFactor})`;
+            }
+        }
+
+        function hideLens() {
+            if (lens) lens.style.opacity = '0';
+            if (preview) preview.classList.remove('is-active');
+            if (img) img.style.transform = '';
+        }
+
+        container.addEventListener('mousemove', moveLens);
+        container.addEventListener('mouseleave', hideLens);
+    });
 
         // Quantity Controls
         const quantityInput = document.getElementById('quantity');
@@ -241,108 +224,143 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    const editReviewModal = document.getElementById('editReviewModal');
-    let reviewId ;
-    editReviewModal.addEventListener('show.bs.modal', (event) => {
-        const button = event.relatedTarget;
-        reviewId = button.getAttribute('data-id');
-        const form = document.getElementById('editReviewForm');
+    function escapeReviewHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
-        form.elements['rating'].value = button.getAttribute('data-rating');
-        form.elements['reviewTitle'].value = button.getAttribute('data-title');
-        form.elements['reviewText'].value = button.getAttribute('data-feedback');
-    });
+    const editReviewModal = document.getElementById('editReviewModal');
+    let reviewId;
+    if (editReviewModal) {
+        editReviewModal.addEventListener('show.bs.modal', (event) => {
+            const button = event.relatedTarget;
+            reviewId = button.getAttribute('data-id');
+            const form = document.getElementById('editReviewForm');
+            const currentRating = parseInt(button.getAttribute('data-rating'), 10) || 0;
+
+            form.elements['rating'].value = currentRating;
+            form.elements['reviewTitle'].value = button.getAttribute('data-title') || '';
+            form.elements['reviewText'].value = button.getAttribute('data-feedback') || '';
+
+            editRatingStars.forEach(s => {
+                const val = parseInt(s.getAttribute('data-rating'), 10);
+                s.classList.toggle('fas', val <= currentRating);
+                s.classList.toggle('active', val <= currentRating);
+                s.classList.toggle('far', val > currentRating);
+            });
+        });
+    }
+
     // edit review
     const editReviewForm = document.getElementById('editReviewForm');
-    editReviewForm.addEventListener('submit',async (e) => {
-        e.preventDefault();
-        clearErrors(editReviewForm);
+    if (editReviewForm) {
+        editReviewForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearErrors(editReviewForm);
 
-        const formData = new FormData(editReviewForm);
-        const jsonData = Object.fromEntries(formData);
-        // trim all values 
-        Object.keys(jsonData).forEach(key => {
-            if (typeof jsonData[key] === 'string') {
-                jsonData[key] = jsonData[key].trim();
-            }
+            const formData = new FormData(editReviewForm);
+            const jsonData = Object.fromEntries(formData);
+            Object.keys(jsonData).forEach(key => {
+                if (typeof jsonData[key] === 'string') {
+                    jsonData[key] = jsonData[key].trim();
+                }
+            });
+
+            const submitBtn = document.querySelector('button[type="submit"][form="editReviewForm"]');
+            const runLock = window.ddLockButton || ((_, fn) => fn());
+
+            await runLock(submitBtn, async () => {
+                try {
+                    const response = await fetch(`/product/editReview/${reviewId}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify(jsonData),
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok || !data.success) {
+                        displayFormErrors(editReviewForm, data.errors);
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error",
+                            text: data.message || 'Invalid form validations..!',
+                            showConfirmButton: "OK",
+                            timer: 1500,
+                            timerProgressBar: true
+                        }).then(() => {
+                            if (data.redirect) window.location = data.redirect;
+                        });
+                    } else {
+                        bootstrap.Modal.getInstance(document.getElementById('editReviewModal')).hide();
+                        Swal.fire({
+                            title: 'Success',
+                            text: data.message || 'Review edited successfully',
+                            icon: 'success',
+                            timer: 450,
+                            showConfirmButton: false
+                        }).then(() => location.reload());
+                    }
+                } catch (error) {
+                    console.error('edit review error:', error);
+                    Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
+                }
+            }, 'Saving...');
         });
+    }
 
-        try {
-            const response = await fetch(`/product/editReview/${reviewId}`, {
-                method: 'PATCH',
-                body: JSON.stringify(jsonData),
-                headers: { 'Content-Type': 'application/json' }
-            });
-
-            const data = await response.json();
-            if (!response.ok || !data.success) {
-                displayFormErrors(editReviewForm, data.errors);
-                Swal.fire({ 
-                    icon: "error", title:"Error", text:data.message || 'Invalid form validations..!', 
-                    showConfirmButton: "OK",timer:1500, timerProgressBar: true
-                })
-                .then(() => {      
-                    if(data.redirect) window.location = data.redirect
-                    
-                })
-            } else {
-                bootstrap.Modal.getInstance(document.getElementById('editReviewModal')).hide();
-                Swal.fire({
-                    title: 'Success',
-                    text:  data.message || 'Review edited successfully',
-                    icon: 'success',
-                    timer: 1200,
-                    showConfirmButton: "OK"
-                })
-                .then(() => location.reload());
-            }
-        } catch (error) {
-            console.error('edit review error:', error);
-            Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
-        }
-    });
-
-
-    // delete review 
+    // delete review
     const deleteReviewModal = document.getElementById('deleteReviewModal');
-    deleteReviewModal.addEventListener('show.bs.modal', (event) => {
-        const button = event.relatedTarget;
-        reviewId = button.getAttribute('data-id');
-    });
+    if (deleteReviewModal) {
+        deleteReviewModal.addEventListener('show.bs.modal', (event) => {
+            const button = event.relatedTarget;
+            reviewId = button.getAttribute('data-id');
+        });
+    }
 
-    document.getElementById("confirmDeleteReviewBtn").
-      addEventListener("click",async ()=> {
-        try {
-            const response = await fetch(`/product/deleteReview/${reviewId}`, {
-                method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' }
-            });
+    const confirmDeleteBtn = document.getElementById("confirmDeleteReviewBtn");
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener("click", async function () {
+            const runLock = window.ddLockButton || ((_, fn) => fn());
+            await runLock(this, async () => {
+                try {
+                    const response = await fetch(`/product/deleteReview/${reviewId}`, {
+                        method: 'DELETE',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
 
-            const data = await response.json();
-            if (!response.ok || !data.success) {
-                Swal.fire({ 
-                    icon: "error", title:"Error", text:data.message || 'Unable to delete Review..!', 
-                    showConfirmButton: "OK",timer:1500, timerProgressBar: true
-                })
-                .then(() => {      
-                    if(data.redirect) window.location = data.redirect   
-                })
-            } else {
-                bootstrap.Modal.getInstance(document.getElementById('deleteReviewModal')).hide();
-                Swal.fire({
-                    title: 'Success',
-                    text:  data.message || 'Review deleted successfully',
-                    icon: 'success',
-                    timer: 1200,
-                    showConfirmButton: "OK"
-                })
-                .then(() => location.reload());
-            }
-        } catch (error) {
-            console.error('delete Review error:', error);
-            Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
-        }
-    })
+                    const data = await response.json();
+                    if (!response.ok || !data.success) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error",
+                            text: data.message || 'Unable to delete Review..!',
+                            showConfirmButton: "OK",
+                            timer: 1500,
+                            timerProgressBar: true
+                        }).then(() => {
+                            if (data.redirect) window.location = data.redirect;
+                        });
+                    } else {
+                        bootstrap.Modal.getInstance(document.getElementById('deleteReviewModal')).hide();
+                        Swal.fire({
+                            title: 'Success',
+                            text: data.message || 'Review deleted successfully',
+                            icon: 'success',
+                            timer: 450,
+                            showConfirmButton: false
+                        }).then(() => location.reload());
+                    }
+                } catch (error) {
+                    console.error('delete Review error:', error);
+                    Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
+                }
+            }, 'Deleting...');
+        });
+    }
 
 
     // Star rating selection
@@ -395,19 +413,27 @@ document.addEventListener('DOMContentLoaded', function() {
     let isLoading = false;
     let hasMoreReviews = true;
 
-    //  reviews tab 
+    //  reviews tab
     const reviewsTab = document.getElementById('reviews-tab');
-    reviewsTab.addEventListener('click', function() {
-        currentPage = 1;
-        hasMoreReviews = true;
-        
-        // Clear existing reviews
-        const reviewList = document.getElementById("reviewList");
-        reviewList.innerHTML = '';
-        
-        // Fetch initial reviews
-        fetchReviews();
-    });
+    if (reviewsTab) {
+        reviewsTab.addEventListener('click', function() {
+            currentPage = 1;
+            hasMoreReviews = true;
+            const reviewList = document.getElementById("reviewList");
+            if (reviewList) reviewList.innerHTML = '';
+            fetchReviews();
+        });
+
+        // Auto-open reviews tab when arriving via #reviews (e.g. from Orders)
+        if (window.location.hash === '#reviews') {
+            const tab = bootstrap.Tab.getOrCreateInstance(reviewsTab);
+            tab.show();
+            reviewsTab.click();
+            setTimeout(() => {
+                document.getElementById('productTabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 120);
+        }
+    }
 
     //  the filter 
     const typeFilter = document.getElementById('typeFilter');
@@ -509,7 +535,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     // Profile 
                     const profileImageUrl = review.user?.profileImage || '';
                     const profileImage = profileImageUrl
-                        ? `<img src="${profileImageUrl}" style="width: 100%; height: 100%; object-fit: cover;" class="rounded-circle" />`
+                        ? `<img src="${escapeReviewHtml(profileImageUrl)}" style="width: 100%; height: 100%; object-fit: cover;" class="rounded-circle" />`
                         : userInitials;
                     
                     const isLiked = review.votedUsers.findIndex(id => id === currentUserId );
@@ -524,7 +550,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                         </div>
                                     </div>
                                     <div>
-                                        <h6 class="mb-0">${review.user?.username || 'Anonymous'}</h6>
+                                        <h6 class="mb-0">${escapeReviewHtml(review.user?.username || 'Anonymous')}</h6>
                                         <div class="text-muted small">${review.verifiedPurchase ? 'Verified Purchase' : ''}</div>
                                     </div>
                                 </div>
@@ -534,9 +560,9 @@ document.addEventListener('DOMContentLoaded', function() {
                                 ${starRating}
                                 <span class="ms-1 fw-bold">${review.rating.toFixed(1)}</span>
                             </div>
-                            <h5 class="review-title mb-2">${review.title}</h5>
+                            <h5 class="review-title mb-2">${escapeReviewHtml(review.title)}</h5>
                             <div class="review-content mb-3">
-                                <p>${review.feedback}</p>
+                                <p class="mb-0">${escapeReviewHtml(review.feedback)}</p>
                             </div>
                             <div class="d-flex align-items-center justify-content-between review-actions">
                                 <button class="btn btn-sm btn-outline-secondary helpful-btn ${isLiked !== -1  ? "active" : "" } " ${!currentUserId ? "disabled" : "" } data-id="${review._id}">
@@ -549,8 +575,8 @@ document.addEventListener('DOMContentLoaded', function() {
                                         data-bs-target="#editReviewModal" 
                                         data-id="${review._id}" 
                                         data-rating="${review.rating}" 
-                                        data-title="${review.title}" 
-                                        data-feedback="${review.feedback}" >
+                                        data-title="${escapeReviewHtml(review.title)}" 
+                                        data-feedback="${escapeReviewHtml(review.feedback)}" >
                                             <i class="fas fa-edit me-1"></i> Edit
                                         </button>
                                         <button class="btn btn-sm btn-outline-danger delete-review-btn" 

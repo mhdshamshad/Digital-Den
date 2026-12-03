@@ -307,7 +307,6 @@
                                     ${order.status === 'Return Request' ? `
                                         <button class="btn btn-sm btn-outline-warning return-request-btn"
                                             data-order-id="${order.orderId}" data-return-id="${order._id}" 
-                                            data-bs-toggle="modal" data-bs-target="#returnRequestModal" 
                                             title="Process return request">
                                             <i class="fas fa-undo-alt"></i>
                                         </button>
@@ -499,9 +498,24 @@
             }, 'Updating...');
         });
 
+        const returnModalEl = document.getElementById('returnRequestModal');
+        if (returnModalEl) {
+            returnModalEl.addEventListener('hidden.bs.modal', () => {
+                currentReturnId = '';
+                if (!document.querySelector('.modal.show')) {
+                    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.removeProperty('overflow');
+                    document.body.style.removeProperty('padding-right');
+                }
+            });
+        }
+
         processReturnBtn.addEventListener('click', handleProcessReturn);
     }
     async function handleOpenReturnModal(btn) {
+        if (btn.dataset.ddLoading === 'true') return;
+        btn.dataset.ddLoading = 'true';
         const orderId = (btn.getAttribute('data-order-id') || '').trim();
         currentReturnId = (btn.getAttribute('data-return-id') || '').trim();
         try {
@@ -633,10 +647,12 @@
                         ` : ''}
 
                     `;
-            const returnModal = new bootstrap.Modal(document.getElementById('returnRequestModal'));
+            const returnModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('returnRequestModal'));
             returnModal.show();
         } catch (error) {
             Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to load return request details' });
+        } finally {
+            delete btn.dataset.ddLoading;
         }
     }
 
@@ -820,7 +836,7 @@
                 </div>
             `;
 
-            const orderDetailsModal = new bootstrap.Modal(document.getElementById('orderDetailsModal'));
+            const orderDetailsModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('orderDetailsModal'));
             orderDetailsModal.show();
         } catch (error) {
             Swal.fire({ icon: 'error', title: 'Error', text: error.message || 'Failed to load order details' });

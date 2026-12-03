@@ -20,6 +20,14 @@ const categorySchema = new Schema({
         type:Number,
         default:0
     },
+    image: {
+        type: String,
+        default: ""
+    },
+    imagePublicId: {
+        type: String,
+        default: ""
+    },
     isDeleted:{
         type:Boolean,
         default:false

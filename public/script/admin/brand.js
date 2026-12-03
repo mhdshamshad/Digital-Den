@@ -24,6 +24,33 @@ document.addEventListener('DOMContentLoaded', function () {
         return errors;
     }
 
+    const addBrandImgInput = document.getElementById('addBrandImage');
+    const addBrandImgPreview = document.getElementById('addBrandPreview');
+    if (addBrandImgInput && addBrandImgPreview) {
+        addBrandImgInput.addEventListener('change', () => {
+            const file = addBrandImgInput.files && addBrandImgInput.files[0];
+            if (file) {
+                addBrandImgPreview.src = URL.createObjectURL(file);
+                addBrandImgPreview.classList.remove('d-none');
+            } else {
+                addBrandImgPreview.src = '';
+                addBrandImgPreview.classList.add('d-none');
+            }
+        });
+    }
+
+    const editBrandImgInput = document.getElementById('editBrandImage');
+    const editBrandImgPreview = document.getElementById('editBrandPreview');
+    if (editBrandImgInput && editBrandImgPreview) {
+        editBrandImgInput.addEventListener('change', () => {
+            const file = editBrandImgInput.files && editBrandImgInput.files[0];
+            if (file) {
+                editBrandImgPreview.src = URL.createObjectURL(file);
+                editBrandImgPreview.classList.remove('d-none');
+            }
+        });
+    }
+
     // Edit Brand
     const editForm = document.getElementById('editBrandForm');
     let editFormId;
@@ -32,6 +59,17 @@ document.addEventListener('DOMContentLoaded', function () {
         editFormId = button.getAttribute("data-id");
         editForm.querySelector('[name="name"]').value = button.getAttribute("data-name");
         editForm.querySelector('[name="brandOffer"]').value = button.getAttribute("data-offer");
+        const existingImg = button.getAttribute("data-image");
+        if (editBrandImgInput) editBrandImgInput.value = '';
+        if (editBrandImgPreview) {
+            if (existingImg) {
+                editBrandImgPreview.src = existingImg;
+                editBrandImgPreview.classList.remove('d-none');
+            } else {
+                editBrandImgPreview.src = '';
+                editBrandImgPreview.classList.add('d-none');
+            }
+        }
     });
 
     editForm.addEventListener("submit", async function (event) {
@@ -59,47 +97,54 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (Object.keys(errors).length === 0) {
-            try {
-                const response = await fetch(`/admin/brands/edit/${editFormId}`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        name,
-                        brandOffer
-                    })
-                });
+            const submitBtn = editForm.querySelector('button[type="submit"]');
+            const runLock = window.ddLockButton || ((_, fn) => fn());
+            await runLock(submitBtn, async () => {
+                try {
+                    const formData = new FormData();
+                    formData.append('name', name);
+                    formData.append('brandOffer', brandOffer);
+                    if (editBrandImgInput && editBrandImgInput.files && editBrandImgInput.files[0]) {
+                        formData.append('image', editBrandImgInput.files[0]);
+                    }
 
-                const data = await response.json();
-
-                if (data.success) {
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('addBrandModal'));
-                    if (modal) modal.hide();
-
-                    Swal.fire({
-                        icon: 'success',
-                        title: data.message || 'Brand Updated',
-                        text: data.message,
-                        confirmButtonColor: '#3085d6'
-                    }).then(() => {
-                        window.location.reload();
+                    const response = await fetch(`/admin/brands/edit/${editFormId}`, {
+                        method: 'PATCH',
+                        body: formData
                     });
-                } else {
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('editBrandModal'));
+                        if (modal) modal.hide();
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: data.message || 'Brand Updated',
+                            text: data.message,
+                            confirmButtonColor: '#3085d6'
+                        }).then(() => {
+                            window.location.reload();
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: data.message,
+                            confirmButtonColor: '#3085d6'
+                        });
+                    }
+                } catch (error) {
+                    console.error('Update brand error:', error);
                     Swal.fire({
                         icon: 'error',
                         title: 'Error',
-                        text: data.message,
+                        text: error.message || 'Failed to update brand',
                         confirmButtonColor: '#3085d6'
                     });
                 }
-            } catch (error) {
-                console.error('Update brand error:', error);
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: error.message || 'Failed to update brand',
-                    confirmButtonColor: '#3085d6'
-                });
-            }
+            }, 'Saving...');
         }
     });
 
@@ -129,49 +174,52 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (Object.keys(errors).length === 0) {
-            const formData = {
-                name,
-                brandOffer
-            };
+            const addBtn = document.getElementById('addBtn');
+            const runLock = window.ddLockButton || ((_, fn) => fn());
+            await runLock(addBtn, async () => {
+                const formData = new FormData();
+                formData.append('name', name);
+                formData.append('brandOffer', brandOffer);
+                if (addBrandImgInput && addBrandImgInput.files && addBrandImgInput.files[0]) {
+                    formData.append('image', addBrandImgInput.files[0]);
+                }
 
-            fetch('/admin/brands/add', {
-                method: "POST",
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(formData)
-            }).then(response => {
-                return response.json();
-            }).then(data => {
-                if (data.success) {
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('addBrandModal'));
-                    if (modal) modal.hide();
-
-                    Swal.fire({
-                        icon: 'success',
-                        title: data.message || 'Brand Added',
-                        text: data.message,
-                        confirmButtonColor: '#3085d6'
-                    }).then(() => {
-                        window.location.reload();
+                try {
+                    const response = await fetch('/admin/brands/add', {
+                        method: "POST",
+                        body: formData
                     });
-                } else {
+                    const data = await response.json();
+                    if (data.success) {
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('addBrandModal'));
+                        if (modal) modal.hide();
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: data.message || 'Brand Added',
+                            text: data.message,
+                            confirmButtonColor: '#3085d6'
+                        }).then(() => {
+                            window.location.reload();
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: data.message,
+                            confirmButtonColor: '#3085d6'
+                        });
+                    }
+                } catch (error) {
+                    console.error('Add brand error:', error);
                     Swal.fire({
                         icon: 'error',
                         title: 'Error',
-                        text: data.message,
+                        text: error.message || 'Failed to Add brand',
                         confirmButtonColor: '#3085d6'
                     });
                 }
-            }).catch(error => {
-                console.error('Add brand error:', error);
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: error.message || 'Failed to Add brand',
-                    confirmButtonColor: '#3085d6'
-                });
-            });
+            }, 'Adding...');
         }
     });
 
