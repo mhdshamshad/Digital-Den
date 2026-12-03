@@ -9,8 +9,7 @@ const loadAddressPage = async (req, res , next) => {
       // Fetch the user
       const user = await User.findById(res.locals.userData);
       if (!user) {
-        console.error("User not found for ID:", res.locals.userData);
-        return res.redirect("/user/home");
+        return res.redirect("/");
       }
   
       const addressDoc = await Address.findOne({ userId: res.locals.userData });

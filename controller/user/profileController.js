@@ -26,7 +26,7 @@ const getUserProfile = async (req, res) => {
 
         res.render('profile', { user, totalReferrals, siteBaseUrl: getSiteBaseUrl() });
     } catch (error) {
-        res.status(500).render('error', { message: 'Server error' });
+        res.status(500).render('errorPage', { statusCode: 500, errorMessage: 'Server error' });
     }
 };
 
@@ -37,7 +37,7 @@ const getEditProfile = async (req, res) => {
         delete req.session.formData; 
         res.render('edit-profile', { user, errors: {}, otpSent: false, phoneOtpSent: false, formData });
     } catch (error) {
-        res.status(500).render('error', { message: 'Server error' });
+        res.status(500).render('errorPage', { statusCode: 500, errorMessage: 'Server error' });
     }
 };
 
@@ -63,7 +63,7 @@ const addPassword = async (req , res , next) => {
         const hashPassword  = await bcrypt.hash(data.password , 10);
 
         if(!hashPassword){
-            res.status(500).json({success:false , message:'an error found why harshing password , pls try again later .'})
+            return res.status(500).json({success:false , message:'an error found why harshing password , pls try again later .'})
         }
 
         user.password = hashPassword;
@@ -89,7 +89,7 @@ const changePassword = async (req,res , next) => {
 
         const user = await User.findById(userData._id);
         if(!user) {
-            return res.status(403).json({ message: "User not found with this ID",redirectUrl: '/login'});
+            return res.status(403).json({ message: "User not found with this ID",redirectUrl: '/signin'});
         };
 
         const errors = await  validatePassword(user, data, true);
@@ -99,7 +99,7 @@ const changePassword = async (req,res , next) => {
 
         const hashPassword  = await bcrypt.hash(data.password , 10);
         if(!hashPassword){
-            res.status(500).json({success:false , message:'an error found why harshing password , pls try again later .'})
+            return res.status(500).json({success:false , message:'an error found why harshing password , pls try again later .'})
         }
 
         user.password = hashPassword;
@@ -170,6 +170,10 @@ const verifyEmailOtp = async (req , res , next) => {
 
         if (Object.keys(errors).length > 0) {
             return res.status(400).json({ success: false, errors });
+        }
+
+        if (!req.session.email) {
+            return res.status(400).json({ success: false, message: "Session expired. Please request a new OTP." });
         }
 
         user.email = req.session.email;
